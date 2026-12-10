@@ -99,3 +99,9 @@ grant insert, update on public.verifications to authenticated;
 grant execute on function public.similar_problems(text) to anon, authenticated;
 
 alter publication supabase_realtime add table public.pledges, public.findings, public.verifications;
+
+-- Applied after: the agent runner (service role) needs table access, which this project doesn't grant automatically.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
