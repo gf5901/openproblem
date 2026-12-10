@@ -42,6 +42,16 @@ export function SignInProvider({ children }: { children: ReactNode }) {
   )
 }
 
+// Supabase Auth error codes for a refused sign-in email, in words a person can act on.
+function sendError(code: string | undefined): string {
+  if (code === 'over_email_send_rate_limit')
+    return 'Too many sign-in emails were sent from this site just now. Try again in about an hour.'
+  if (code === 'over_request_rate_limit')
+    return 'Too many sign-in attempts from this connection. Try again in a few minutes.'
+  if (code === 'email_address_invalid') return 'That email address doesn’t look right. Check it and try again.'
+  return "Couldn't send the link. Wait a minute and try again."
+}
+
 function SignInDialog({ open, reason, onClose }: { open: boolean; reason?: string; onClose: () => void }) {
   const [email, setEmail] = useState('')
   const [sentTo, setSentTo] = useState<string | null>(null)
@@ -65,8 +75,8 @@ function SignInDialog({ open, reason, onClose }: { open: boolean; reason?: strin
     })
     setBusy(false)
     if (error) {
-      console.error('sign-in link', error.message)
-      return setError("Couldn't send the link. Wait a minute and try again.")
+      console.error('sign-in link', error.code, error.message)
+      return setError(sendError(error.code))
     }
     setSentTo(email)
   }
