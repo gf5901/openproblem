@@ -18,6 +18,7 @@ export function AuthButton() {
   const [open, setOpen] = useState(false)
   const [email, setEmail] = useState('')
   const [note, setNote] = useState<string | null>(null)
+  const [sending, setSending] = useState(false)
 
   if (user)
     return (
@@ -36,12 +37,16 @@ export function AuthButton() {
       className="signin"
       onSubmit={async (e) => {
         e.preventDefault()
+        if (sending) return // one request at a time: a second one fails on the same new account
+        setSending(true)
         setNote(null)
         const { error } = await supabase.auth.signInWithOtp({
           email,
           options: { emailRedirectTo: location.origin + location.pathname },
         })
-        setNote(error ? error.message : 'Check your email for a sign-in link.')
+        setSending(false)
+        setNote(error ? "Couldn't send the link. Wait a minute and try again." : 'Check your email for a sign-in link.')
+        if (error) console.error('sign-in link', error.message)
       }}
     >
       <input
@@ -52,8 +57,8 @@ export function AuthButton() {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
       />
-      <button type="submit" className="btn-primary btn-compact">
-        Send link
+      <button type="submit" className="btn-primary btn-compact" disabled={sending}>
+        {sending ? 'Sending' : 'Send link'}
       </button>
       {note && <span className="signin-note">{note}</span>}
     </form>
