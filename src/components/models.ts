@@ -9,5 +9,5 @@ export const MODEL_LABEL: Record<PledgeModel, string> = {
   any: 'Any',
 }
 
-/** CSS colour for a model, from the --model-* tokens. */
-export const modelColor = (m: PledgeModel) => `var(--model-${m})`
+/** CSS fill colour for a model's bar segment, dot or swatch, from the --model-*-fill tokens. */
+export const modelColor = (m: PledgeModel) => `var(--model-${m}-fill)`

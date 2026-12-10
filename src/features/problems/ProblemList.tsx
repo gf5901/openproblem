@@ -47,7 +47,7 @@ export function ProblemList() {
               open so nobody pays to solve the same thing twice.
             </p>
             <a href="#/new" className="masthead-cta">
-              Post a problem →
+              Post a problem
             </a>
           </div>
         </div>

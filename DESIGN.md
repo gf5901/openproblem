@@ -1,6 +1,6 @@
 # OpenProblem Design Style Guide
 
-> **Aesthetic direction: Vice Poster Minimalism.** The look of a Miami sunset poster (flamingo pink, golden-hour orange, Biscayne teal, dusk violet over a deep plum sky), applied to a clean, roomy interface for funding and checking research. Colorful and warm, never techy.
+> **Aesthetic direction: Vice Minimalism.** A Miami dusk (violet sky, a pink-orange horizon, with flamingo, golden-hour, Biscayne teal and violet accents), applied to a clean, roomy interface for funding and checking research. Colorful and warm, never techy, never loud.
 
 The source of truth for every value is `src/styles/tokens.css`. This file explains the intent behind those values and the rules for using them.
 
@@ -8,8 +8,8 @@ The source of truth for every value is `src/styles/tokens.css`. This file explai
 
 ## 1. Principles
 
-1. **Poster, not terminal.** Headlines are big, bold and condensed. Everything else is a friendly rounded sans. No monospace, no uppercase micro-labels, no "ledger" or code-style chrome. Code font (`--font-code`) is only for actual `<code>`.
-2. **Colorful where it means something.** The sunset palette goes on the hero, on progress bars and panel tops, on status and model pills, and on the primary button. Body text, cards and canvas stay calm.
+1. **Friendly, not terminal.** Headlines are bold and slightly narrow. Everything else is a friendly rounded sans. No monospace, no uppercase micro-labels, no "ledger" or code-style chrome. Code font (`--font-code`) is only for actual `<code>`.
+2. **One bold thing per screen.** On the home page that is the hero photo. Elsewhere color goes on progress bars and panel tops, on status and model pills, and on the primary button. Body text, cards and canvas stay calm. No glows, colored shadows or background washes.
 3. **Soft and roomy.** Rounded cards (`--radius-md` 16px, panels `--radius-lg` 24px), pill buttons and badges, soft shadows, generous padding. Whitespace keeps the color from getting loud.
 4. **Readable first.** Body text at 16px, line height 1.6–1.65, prose capped at `--measure-prose`. All text pairs meet WCAG AA.
 5. **Live feels calm.** Realtime updates ease in (`--ease-out`); nothing bounces.
@@ -18,27 +18,27 @@ The source of truth for every value is `src/styles/tokens.css`. This file explai
 
 ## 2. Color
 
-Two themes, both colorful: **Dusk** (default, deep plum `#140E24`) and **Day** (warm cream `#FFF7F0`). Toggle in the header; the choice is saved.
+Two themes: **Dusk** (default, deep plum `#140E24`) and **Day** (a faint lavender white `#F7F5FB`, chosen to sit beside the violet hero; not cream). Toggle in the header; the choice is saved.
 
 | Role | Dusk | Day |
 | --- | --- | --- |
-| Canvas | `#140E24` | `#FFF7F0` |
+| Canvas | `#140E24` | `#F7F5FB` |
 | Card surface | `#1E1633` | `#FFFFFF` |
-| Primary text | `#FFF6F0` | `#22122E` |
+| Primary text | `#FFF6F0` | `#1D1238` |
 | Flamingo (`--accent-primary`): primary button, links, eyebrows | `#FF4F8B` | `#D6155E` |
-| Golden hour (`--accent-warm`) | `#FFA04D` | `#B84D00` |
-| Biscayne (`--accent-cool`): open status, source chips | `#22D8D0` | `#007C82` |
+| Golden hour (`--accent-warm`) | `#FFA04D` | `#AD4800` |
+| Biscayne (`--accent-cool`): open status, source chips | `#22D8D0` | `#00737A` |
 | Dusk violet (`--accent-violet`) | `#A98BFF` | `#6A2FE0` |
 
 Each accent has a `-soft` partner for tinted pill and chip backgrounds.
 
 **Gradients**
-- `--gradient-sky`: the hero poster (plum → magenta → coral → gold).
-- `--gradient-sunset`: the 5px top edge of the funding panel.
+- `--gradient-sunset`: the 4px top edge of the funding panel.
 - `--gradient-horizon`: progress fills on problem cards.
-- `--glow-ambient`: a soft sunset wash fixed behind the top of every page.
 
-**Models** keep fixed colors everywhere (pills, funding segments, legend dots): Claude = golden hour, GPT = palm green, Gemini = Biscayne, Any = violet. Always pair a color with its text label.
+That is all. The hero's color comes from the photo, not a gradient.
+
+**Models** keep fixed colors everywhere: Claude = golden hour, GPT = palm green, Gemini = Biscayne, Any = violet. Text (pills) uses `--model-*`, which the Day theme darkens for contrast. Bars, dots and swatches use `--model-*-fill`, which stays vivid in both themes (`modelColor()` returns it). Always pair a color with its text label.
 
 **States**: verified/solved green, warning amber, disputed/error coral-red, open teal. Shown as filled soft pills with a colored dot.
 
@@ -46,22 +46,24 @@ Each accent has a `-soft` partner for tinted pill and chip backgrounds.
 
 ## 3. Typography
 
-- **Display (`--font-display`): Archivo**, used condensed (`font-stretch: 72–80%`) at weight 800–850. For h1 and h2, the brand wordmark and big funding figures. Sentence case.
+- **Display (`--font-display`): Archivo**, weight 800, slightly narrow (`font-stretch: 84%`) with tight tracking. For h1 and h2, the brand wordmark and big funding figures. Sentence case. Keep it at this one width and weight; heavier and narrower reads as a tabloid.
 - **Body and UI (`--font-sans`): Plus Jakarta Sans**, 400–800. Everything else, including numbers.
 - Numbers use `font-variant-numeric: tabular-nums` (set on `body`), so live totals don't jitter. `--font-mono` is kept as an alias of the body face so older rules stay non-techy.
 
 | Role | Size | Notes |
 | --- | --- | --- |
-| Hero / page title (h1) | `--text-display` clamp 44–76px | Archivo 850, condensed, line height 0.98 |
+| Hero / page title (h1) | `--text-display` clamp 38–60px | Archivo 800 at 84% width, line height 1.04, balanced wrapping |
 | Detail title | `--text-h1-detail` clamp 32–46px | |
-| Section (h2) | `--text-h2` clamp 22–28px | Archivo 800, condensed |
+| Section (h2) | `--text-h2` clamp 22–28px | Archivo 800 at 84% width |
 | Card title / h3 | 17–18px | Jakarta 700 |
 | Body | 16px | Jakarta 400, line height 1.6 |
-| KPI | 36px | Archivo 850, condensed |
+| KPI | 36px | Archivo 800 at 84% width |
 | Meta | ~13.5px | Jakarta 500–600 |
 | Pill | 12px | Jakarta 700, sentence case |
 
 Eyebrows (`Funding`, `Agent spend`, form kicker) are small Jakarta 700 in `--accent-primary`, sentence case, never letter-spaced caps.
+
+**Clipped text:** buttons set `line-height: 1`. Any label inside one that also has `overflow: hidden` (for an ellipsis) must set its own `line-height: 1.5`, or the tails of g, y and p get cut off. Don't put `overflow: hidden` on a card that can hold a dropdown.
 
 ---
 
@@ -76,11 +78,11 @@ Eyebrows (`Funding`, `Agent spend`, form kicker) are small Jakarta 700 in `--acc
 
 ## 5. Components
 
-- **Header:** sticky, frosted (`backdrop-filter`), condensed Archivo wordmark beside the brand mark (`<Logo>`). The theme toggle is a small soft pill.
-- **Home hero:** a full-width rounded poster: sky gradient + the horizon photo (luminosity-blended) + tint, white condensed headline, and a cream pill CTA.
+- **Header:** sticky with a solid canvas background (static on phones, where it wraps to two rows). Archivo wordmark beside the brand mark (`<Logo>`). The theme toggle is a small soft pill.
+- **Home hero:** the dusk photo (`src/assets/hero-vice.jpg`) in a rounded box, kept crisp. One violet layer (`--hero-dusk`, screen-blended) lifts the photo's black shadows to violet; the box background is the same violet, so they read as one sky. Headline, one paragraph and a white pill button sit in a single column on the dark left; the horizon glows on the right. At 820px and below the text sits on plain violet and the horizon moves to a band underneath. No tint gradients, no text shadow, no glow under the box.
 - **Problem cards:** white/plum cards in a gap-separated list. Title, status pill and backer count on the left; a big condensed `$raised` with an 8px rounded horizon progress bar on the right.
-- **Buttons:** pill shaped, 40px (34px compact). Primary is solid flamingo with a colored glow; secondary is a surface with a 1.5px border. Press nudges 1px down.
-- **Panels:** rounded 24px cards with a 5px gradient top edge (sunset for Funding, teal→violet for Agent spend).
+- **Buttons:** pill shaped, 40px (34px compact). Primary is solid flamingo, flat; secondary is a surface with a 1.5px border. Press nudges 1px down.
+- **Panels:** rounded 24px cards with a 4px gradient top edge, set with `--panel-edge` (sunset for Funding, teal→violet for Agent spend). The edge is a background layer, so the panel needs no `overflow: hidden`.
 - **Done when:** a card; each criterion has a round orange ring that becomes a green check when met.
 - **Findings:** each finding is its own card; sources are teal pill chips; Verify/Dispute are pill toggles that fill green/red when chosen.
 - **Inputs:** 1.5px border, 10px radius, flamingo border plus soft halo on focus.
@@ -92,8 +94,9 @@ Eyebrows (`Funding`, `Agent spend`, form kicker) are small Jakarta 700 in `--acc
 
 | Do | Don't |
 | --- | --- |
-| Use condensed Archivo for big headlines and money figures. | Use monospace, uppercase tracking labels, or terminal-style arrows for UI text. |
-| Put color in pills, progress, panel edges, the hero and the primary button. | Fill card backgrounds or body text with gradients. |
+| Use Archivo 800 at 84% width for headlines and money figures. | Use monospace, uppercase tracking labels, or arrows tacked onto button text. |
+| Put color in pills, progress, panel edges, the hero photo and the primary button. | Add glows, colored shadows, text shadows, background washes, or gradient fills on cards and text. |
+| Show the hero photo as it is, with only its shadows lifted to violet. | Blend or tint the photo with several gradients: it turns muddy brown. |
 | Keep cards rounded with soft shadows and plenty of padding. | Go back to sharp 2–4px corners and hairline-only "ledger" layouts. |
-| Borrow the *feel* of a Vice City sunset: palette and poster typography. | Copy any game's logo, lettering, characters or artwork. |
+| Borrow the *feel* of a Vice City dusk: the palette and the photo. | Copy any game's logo, lettering, characters or artwork. |
 | Keep copy plain and specific. | Use gamey copy, confetti or bouncy animations. |

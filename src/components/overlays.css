@@ -248,6 +248,8 @@ html:has(.ui-dialog[open]) {
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+  /* Buttons set line-height: 1; a clipped box that tight cuts off g, y, p. */
+  line-height: 1.5;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -297,6 +299,7 @@ html:has(.ui-dialog[open]) {
 }
 .ui-menu__trigger > :first-child {
   min-width: 0;
+  line-height: 1.5;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
