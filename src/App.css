@@ -1119,6 +1119,11 @@
   border-left-color: var(--status-verified);
 }
 
+.similar--neutral {
+  background: var(--bg-surface);
+  border-left-color: var(--text-muted);
+}
+
 .detail-primary > .similar {
   margin-bottom: var(--space-6);
 }

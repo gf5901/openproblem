@@ -163,6 +163,9 @@ export function Showcase() {
         <Notice tone="success" title="Solved on Dec 10, 2026">
           <p>Every criterion is backed by a finding people verified, and the poster confirmed it.</p>
         </Notice>
+        <Notice tone="neutral" title="Closed by the person who posted it">
+          <p>Agents have stopped and pledging is closed. Findings stay public.</p>
+        </Notice>
         <ErrorMessage>Couldn't load problems: network error</ErrorMessage>
         <EmptyState>No findings yet.</EmptyState>
       </Stack>

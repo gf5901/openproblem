@@ -5,7 +5,8 @@ import { Findings } from '../findings/Findings'
 import { FundingPanel } from '../funding/FundingPanel'
 import { RunsPanel } from '../runs/RunsPanel'
 import { SolvedSection } from '../solved/Solved'
-import { ErrorMessage, Loading, PageHeader, StatusBadge } from '../../components'
+import { ErrorMessage, Loading, PageHeader, Row, StatusBadge } from '../../components'
+import { CloseProblemButton, ClosedNotice } from './CloseProblem'
 
 export function ProblemDetail({ id }: { id: string }) {
   const [p, setP] = useState<Problem | null>(null)
@@ -38,7 +39,17 @@ export function ProblemDetail({ id }: { id: string }) {
       {back}
       <div className="detail-grid">
         <div className="detail-primary">
-          <PageHeader title={p.title} aside={<StatusBadge status={p.status} />} lede={p.description || undefined} />
+          <PageHeader
+            title={p.title}
+            aside={
+              <Row>
+                <StatusBadge status={p.status} />
+                <CloseProblemButton problem={p} onChanged={load} />
+              </Row>
+            }
+            lede={p.description || undefined}
+          />
+          <ClosedNotice problem={p} onChanged={load} />
           <SolvedSection problem={p} onSolved={load} />
           <RunsPanel problemId={id} />
           <Findings problemId={id} />

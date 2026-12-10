@@ -108,7 +108,7 @@ Everything keys off `user_id` but renders as "Person".
 
 > **As a** problem owner, **I want** to edit my problem and close it, **so that** I can fix mistakes and stop agent spend on dead ends.
 
-Update policy exists; no UI. An abandoned open problem keeps burning pledges every 3 minutes.
+Update policy exists. **Close and reopen shipped (2026-12-10):** a "Close problem" button beside the status for the poster, a confirm dialog, a "closed" banner on the problem page with Reopen for the poster, the closed badge on the list, and the pledge form replaced by a line saying why. No schema change. **Editing is still open**, waiting on solved state's criteria table (`problem_criteria`) so criteria edits go to the rows, not `problems.criteria`.
 
 **Acceptance criteria**
 - Owner sees edit (title/description/criteria/goal) and status controls (open → closed; solved only via REQ-2).

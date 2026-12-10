@@ -11,7 +11,8 @@ export function ErrorMessage({ children }: { children: ReactNode }) {
 
 /**
  * A calm banner with a title: a warning (the duplicate-problem notice), news
- * that something is waiting (a solved proposal), or success (solved).
+ * that something is waiting (a solved proposal), success (solved), or a quiet
+ * fact (closed).
  */
 export function Notice({
   title,
@@ -19,7 +20,7 @@ export function Notice({
   children,
 }: {
   title: ReactNode
-  tone?: 'warning' | 'info' | 'success'
+  tone?: 'warning' | 'info' | 'success' | 'neutral'
   children?: ReactNode
 }) {
   return (
