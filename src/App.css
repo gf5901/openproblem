@@ -13,3 +13,4 @@ header nav { display: flex; gap: 16px; align-items: center; }
 .form input, .form textarea { font: inherit; padding: 8px; }
 .similar { border-left: 3px solid #f5a623; padding: 8px 12px; }
 .criteria li { margin: 4px 0; }
+h1 { font-size: 2rem; line-height: 1.2; letter-spacing: -0.5px; margin: 0 0 12px; }
