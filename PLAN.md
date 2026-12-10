@@ -66,8 +66,11 @@ Owns `supabase/functions/run-agent/`.
 ### Track 7: Budget ledger (done, applied)
 `supabase/ledger.sql`: pledges gain `status` (recorded, paid, refunded) and `payment_ref`, which only the server sets. `agent_runs` records each run's model, the pool it charged, tokens and cost. The `problem_budget` view gives funded (paid), pledged and spent per problem and pool. A run charges its own model's pool first, then "any". Types in `src/lib/types.ts` (`AgentRun`, `BudgetRow`).
 
-### Track 4: Agent runner (in progress)
-Owns `supabase/functions/run-agent/`. Claude only for now, with web search. Charges the ledger, refuses when the budget is spent, at most one run per problem every few minutes. Supabase Cron calls it on a schedule, so it keeps going until the money runs out. Until payments exist, `ALLOW_UNPAID=true` lets recorded pledges count as budget.
+### Track 4: Agent runner (deployed; waiting on the API key)
+`supabase/functions/run-agent/` is deployed, and Supabase Cron calls it every 5 minutes (`supabase/cron.sql`). Each call picks the open problem with the most money left for Claude: Claude's own pool first, then "any". It runs one research step with Claude Opus 5.5 and web search, publishes 1–5 findings with sources, and records tokens and cost in `agent_runs`. It does nothing when no problem has at least $0.75 left, and runs each problem at most once every 3 minutes. So it keeps going until the money runs out.
+- **Only paid pledges count.** Leave `ALLOW_UNPAID` unset on the live site: pledges are free to make, so counting them would let anyone spend the owner's API credits. For a demo before payments exist, the owner marks a pledge paid in the SQL editor: `update pledges set status = 'paid', payment_ref = 'manual' where id = '...'`.
+- **Needs** `ANTHROPIC_API_KEY` in Edge Functions → Secrets. The owner adds it, and should set a monthly spend limit in the Claude Console.
+- The function URL is public, so anyone can call it. That's safe because it only spends paid budget and waits out its cooldown.
 
 ### Track 6: Payments (open)
 Owns `supabase/functions/checkout/`, `supabase/functions/stripe-webhook/` and `src/features/payments/`.
