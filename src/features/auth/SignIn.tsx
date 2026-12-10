@@ -51,10 +51,14 @@ export function SignInProvider({ children }: { children: ReactNode }) {
 }
 
 const RETURN_KEY = 'signin-return'
-const PROVIDERS = [
+// Google's OAuth app is in Testing (only listed test users can sign in) until it has a
+// privacy policy and is published; until then the button shows in local dev only.
+const GOOGLE_PUBLISHED = false
+const ALL_PROVIDERS = [
   { id: 'github', label: 'GitHub' },
   { id: 'google', label: 'Google' },
 ] as const
+const PROVIDERS = ALL_PROVIDERS.filter((p) => p.id !== 'google' || GOOGLE_PUBLISHED || import.meta.env.DEV)
 
 // Supabase Auth error codes for a refused sign-in email, in words a person can act on.
 function sendError(code: string | undefined): string {
@@ -79,7 +83,7 @@ function SignInDialog({ open, reason, onClose }: { open: boolean; reason?: strin
   }
 
   // Leaves for the provider; Supabase brings the browser back signed in.
-  async function withProvider(provider: (typeof PROVIDERS)[number]) {
+  async function withProvider(provider: (typeof ALL_PROVIDERS)[number]) {
     setError(null)
     sessionStorage.setItem(RETURN_KEY, location.hash)
     const { error } = await supabase.auth.signInWithOAuth({
