@@ -1,5 +1,5 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
-import { Button, Dialog, ErrorMessage, Field, useToast } from '../../components'
+import { Button, Dialog, ErrorMessage, Field, Menu, useToast } from '../../components'
 import { useUser } from '../../lib/auth'
 import { supabase } from '../../lib/supabase'
 import { SignInContext, useSignIn } from './signin-context'
@@ -134,24 +134,30 @@ function SignInDialog({ open, reason, onClose }: { open: boolean; reason?: strin
   )
 }
 
-/** Header control: opens the sign-in dialog, or signs out. */
+/** Header control: opens the sign-in dialog, or an account menu saying who is signed in. */
 export function AuthButton() {
   const user = useUser()
   const openSignIn = useSignIn()
   const toast = useToast()
-  if (user)
+  if (user) {
+    const name = user.email?.split('@')[0] ?? 'Account'
     return (
-      <Button
-        size="compact"
-        title={user.email ? `Signed in as ${user.email}` : undefined}
-        onClick={async () => {
-          await supabase.auth.signOut()
-          toast({ title: 'Signed out', tone: 'info' })
-        }}
-      >
-        Sign out
-      </Button>
+      <Menu
+        label={<span>{name}</span>}
+        aria-label={`Account: ${name}`}
+        heading={user.email ? `Signed in as ${user.email}` : 'Signed in'}
+        items={[
+          {
+            label: 'Sign out',
+            onSelect: async () => {
+              await supabase.auth.signOut()
+              toast({ title: 'Signed out', tone: 'info' })
+            },
+          },
+        ]}
+      />
     )
+  }
   return (
     <Button size="compact" onClick={() => openSignIn()}>
       Sign in

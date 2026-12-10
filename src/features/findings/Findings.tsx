@@ -14,6 +14,7 @@ import {
   Row,
   SegmentedControl,
   type SegmentOption,
+  Time,
   ToggleButton,
   UnverifiedBadge,
   useToast,
@@ -163,9 +164,7 @@ export function Findings({ problemId }: { problemId: string }) {
                 <AuthorBadge model={f.model} />
                 {f.model && ok + no === 0 && <UnverifiedBadge />}
               </span>
-              <time className="finding-timestamp" dateTime={f.created_at}>
-                {new Date(f.created_at).toLocaleString()}
-              </time>
+              <Time className="finding-timestamp" value={f.created_at} />
             </div>
             <Prose>{f.body}</Prose>
             <Sources sources={f.sources} />

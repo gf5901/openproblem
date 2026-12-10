@@ -1,4 +1,4 @@
-/* Dialog, toast and segmented control. No styles for these existed in
+/* Dialog, toast, segmented control, select and menu. No styles for these existed in
    App.css, so they live here. Tokens only (src/styles/tokens.css). */
 
 /* --- Dialog --------------------------------------------------------------- */
@@ -178,4 +178,150 @@ html:has(.ui-dialog[open]) {
   background: var(--bg-surface-hover);
   border-color: var(--border-default);
   color: var(--text-primary);
+}
+
+/* --- Popover: the floating list under a Select or Menu --------------------- */
+.ui-select,
+.ui-menu {
+  position: relative;
+}
+.ui-popover {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  z-index: 30;
+  min-width: 100%;
+  width: max-content;
+  max-width: min(22rem, 100vw - 2 * var(--space-4));
+  max-height: 18rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  animation: vice-enter var(--duration-fast) var(--ease-out);
+}
+.ui-popover[hidden] {
+  display: none;
+}
+.ui-popover--up {
+  top: auto;
+  bottom: calc(100% + var(--space-1));
+}
+.ui-popover--end {
+  left: auto;
+  right: 0;
+}
+
+/* --- Select -------------------------------------------------------------- */
+.ui-select__trigger {
+  width: 100%;
+  justify-content: space-between;
+  padding: 0 var(--space-3);
+  background: var(--bg-inset);
+  font-weight: 400;
+  text-align: left;
+}
+.ui-select__trigger:hover:not(:disabled) {
+  background: var(--bg-inset);
+}
+.ui-select__trigger[aria-expanded='true'] {
+  border-color: var(--accent-primary);
+}
+.ui-select__trigger[aria-invalid='true'] {
+  border-color: var(--status-disputed);
+}
+.ui-select__chevron,
+.ui-menu__chevron {
+  flex: none;
+  color: var(--text-muted);
+  transition: transform var(--duration-fast) var(--ease-in-out);
+}
+[aria-expanded='true'] > .ui-select__chevron,
+[aria-expanded='true'] > .ui-menu__chevron {
+  transform: rotate(180deg);
+}
+.ui-select__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-select__swatch {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-xs);
+}
+.ui-select__option {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: var(--space-3);
+  align-items: center;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-ui);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.ui-select__option[data-active] {
+  background: var(--bg-surface-hover);
+}
+.ui-select__description {
+  grid-column: 1;
+  /* Line up under the label text, past the swatch. */
+  padding-left: calc(8px + var(--space-2));
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--text-muted);
+  white-space: normal;
+}
+.ui-select__option:not(:has(.ui-select__swatch)) .ui-select__description {
+  padding-left: 0;
+}
+.ui-select__check {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--accent-primary);
+}
+
+/* --- Menu ---------------------------------------------------------------- */
+.ui-menu__trigger {
+  max-width: 16rem;
+  gap: var(--space-2);
+}
+.ui-menu__trigger > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ui-menu__list {
+  min-width: 12rem;
+}
+.ui-menu__heading {
+  padding: var(--space-2) var(--space-3);
+  margin-bottom: var(--space-1);
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.ui-menu__item {
+  width: 100%;
+  height: auto;
+  justify-content: flex-start;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  font-weight: 400;
+}
+.ui-menu__item:hover:not(:disabled),
+.ui-menu__item:focus-visible {
+  background: var(--bg-surface-hover);
+  box-shadow: none;
 }

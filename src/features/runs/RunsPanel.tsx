@@ -12,6 +12,7 @@ import {
   Prose,
   RunStatusBadge,
   Stat,
+  Time,
 } from "../../components";
 
 // Track 8 owns this folder.
@@ -24,13 +25,6 @@ const usd = (cents: number | string) => {
   if (c > 0 && c < 1) return "<$0.01";
   return `$${(c / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
-const when = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
 
 export function RunsPanel({ problemId }: { problemId: string }) {
   const [budget, setBudget] = useState<BudgetRow[] | null>(null);
@@ -236,9 +230,7 @@ export function RunsPanel({ problemId }: { problemId: string }) {
                   <AuthorBadge model={r.model} />
                   <RunStatusBadge status={r.status} />
                 </span>
-                <time className="finding-timestamp" dateTime={r.started_at}>
-                  {when(r.started_at)}
-                </time>
+                <Time className="finding-timestamp" value={r.started_at} />
               </div>
               <div className="problem-meta">
                 {usd(r.cost_cents)} from {MODEL_LABEL[r.pool]} ·{" "}

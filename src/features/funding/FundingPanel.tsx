@@ -15,6 +15,8 @@ import {
   modelColor,
   type PledgeModel,
   SegmentedBar,
+  Select,
+  type SelectOption,
   Stat,
   useToast,
 } from '../../components'
@@ -22,6 +24,13 @@ import { SignInPrompt } from '../auth/SignIn'
 
 // Track 2 owns this folder.
 const CHOICES: PledgeModel[] = ['any', ...MODELS]
+const MODEL_OPTIONS: SelectOption<PledgeModel>[] = CHOICES.map((m) => ({
+  value: m,
+  label: m === 'any' ? 'Any model' : MODEL_LABEL[m],
+  color: modelColor(m),
+  description:
+    m === 'any' ? 'Spent by whichever agent runs' : HAS_AGENT[m] ? undefined : 'No agent yet: waits until one exists',
+}))
 
 export function FundingPanel({
   problemId,
@@ -214,13 +223,7 @@ export function FundingPanel({
             aria-label="Amount in dollars"
             required
           />
-          <select aria-label="Model" value={model} onChange={(e) => setModel(e.target.value as PledgeModel)}>
-            {CHOICES.map((m) => (
-              <option key={m} value={m}>
-                {m === 'any' ? 'Any model' : MODEL_LABEL[m]}
-              </option>
-            ))}
-          </select>
+          <Select aria-label="Model" options={MODEL_OPTIONS} value={model} onChange={setModel} />
           <Button variant="primary" type="submit" disabled={busy}>
             {busy ? 'Pledging…' : 'Pledge'}
           </Button>

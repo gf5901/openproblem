@@ -13,6 +13,7 @@ import {
   Eyebrow,
   Field,
   Legend,
+  Menu,
   MODEL_LABEL,
   MoneyInput,
   modelColor,
@@ -23,10 +24,13 @@ import {
   Row,
   SegmentedBar,
   SegmentedControl,
+  Select,
+  type SelectOption,
   Sources,
   Stack,
   Stat,
   StatusBadge,
+  Time,
   ToggleButton,
   useToast,
 } from '../../components'
@@ -39,6 +43,15 @@ const POOLS: [PledgeModel, number][] = [
   ['any', 7000],
 ]
 
+const MODEL_OPTIONS: SelectOption<PledgeModel>[] = [
+  { value: 'any', label: 'Any model', color: modelColor('any'), description: 'Spent by whichever agent runs' },
+  { value: 'claude', label: 'Claude', color: modelColor('claude') },
+  { value: 'gpt', label: 'GPT', color: modelColor('gpt'), description: 'No agent yet: waits until one exists' },
+  { value: 'gemini', label: 'Gemini', color: modelColor('gemini'), description: 'No agent yet: waits until one exists' },
+]
+const GOALS: SelectOption<string>[] = ['$100', '$500', '$1,000', '$5,000'].map((v) => ({ value: v, label: v }))
+const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
+
 /** Dev-only page (#/ui) showing every component, so they can be checked without data or sign-in. */
 export function Showcase() {
   const toast = useToast()
@@ -49,6 +62,8 @@ export function Showcase() {
   const [sort, setSort] = useState<'verified' | 'newest'>('verified')
   const [verdict, setVerdict] = useState<'verified' | 'disputed' | null>(null)
   const [pulse, setPulse] = useState(0)
+  const [model, setModel] = useState<PledgeModel>('any')
+  const [goal, setGoal] = useState('$500')
 
   return (
     <Stack gap={8}>
@@ -70,6 +85,31 @@ export function Showcase() {
             Error toast
           </Button>
         </Row>
+      </Card>
+
+      <Card variant="panel" as="section">
+        <Eyebrow>Controls</Eyebrow>
+        <Stack>
+          <Row>
+            <Select aria-label="Model" options={MODEL_OPTIONS} value={model} onChange={setModel} />
+            <Menu
+              label={<span>ada.lovelace</span>}
+              aria-label="Account: ada.lovelace"
+              heading="Signed in as ada.lovelace@example.org"
+              items={[
+                { label: 'Your pledges', onSelect: () => toast({ title: 'Your pledges', tone: 'info' }) },
+                { label: 'Sign out', onSelect: () => toast({ title: 'Signed out', tone: 'info' }) },
+              ]}
+            />
+          </Row>
+          <Field label="Funding goal" hint="Select with plain text options and a visible label.">
+            <Select options={GOALS} value={goal} onChange={setGoal} />
+          </Field>
+          <Row>
+            <Time value={ago(0)} /> · <Time value={ago(12)} /> · <Time value={ago(60 * 5)} /> ·{' '}
+            <Time value={ago(60 * 30)} /> · <Time value={ago(60 * 24 * 40)} />
+          </Row>
+        </Stack>
       </Card>
 
       <Card variant="panel" as="section">
