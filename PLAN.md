@@ -84,6 +84,28 @@ Owns `src/features/runs/`. `RunsPanel` is live on the problem page.
 ### Track 9: Solved state (open)
 REQ-2 in REQUIREMENTS.md, spec in SOLVED-STATE.md. Decided (DECISIONS.md E1): anyone proposes solved with evidence; the poster confirms. It needs a schema change (criteria as their own table, findings linked to criteria), so one session owns `supabase/` while it lands. Until it's built, a funded problem never closes, and the agent keeps running until its budget is spent.
 
+## Money flows
+
+How money moves today and what "automatic refill" would take. The core loop already refills organically: a paid pledge becomes spendable budget with no human step (`stripe-webhook` → `status='paid'` → next cron run spends it). There is no mechanism that recycles money on its own.
+
+| Flow | Automatic? | Notes |
+|---|---|---|
+| Pledge → paid → agent spend | Yes, once Track 6 merges | Webhook flips `status`; cron spends within minutes |
+| Pool exhausted → agents pause | Yes (they just stop) | No top-up trigger; new pledges are the only refill |
+| Unspent funds on solved/closed problems | No | Locked until refunds/escrow (post-hackathon) |
+| Money across problems | Never | Budget is per-problem × per-pool by design |
+| Stripe proceeds → new budget | No | Revenue sits in Stripe balance; the ledger only reads `pledges` |
+
+**Refill models to revisit post-hackathon** (none built, none decided):
+- **A. Pledge-on-file / auto-renewal** — backers authorize recurring charges; webhook tops up `paid` automatically. Real fintech complexity.
+- **B. Owner float** — seed budgets from the owner's Stripe balance via an admin "fund this problem" action. Simple, but mixes owner money with crowdfunded money; needs clear labeling.
+- **C. Unspent-fund sweep** — cron moves leftovers from closed/solved problems into a platform pool for new problems. Raises "whose money is it" questions — escrow territory.
+
+**Crypto / agent-wallet funding (idea, not planned).** The pattern exists: agent wallets (Coinbase AgentKit/CDP, x402-style stablecoin payments, Payman) let an agent hold a key and spend it. Two hard constraints for OpenProblem:
+- Anthropic bills in fiat only — an agent can't pay API costs in crypto directly. Crypto pledges would need an off-ramp (treasury conversion, or a billing service that accepts stablecoins and pays Anthropic).
+- Key management: an agent-controlled wallet key in Supabase secrets is a real custody decision — leak = drained funds. A dedicated per-problem wallet with spend caps (mirroring `MIN_BUDGET_CENTS`/cooldown) is the sane version.
+- Narrative fit is strong for a crypto-native crowd ("pledge USDC, watch the agent spend it"), and `payment_ref` already leaves room for chain tx hashes. Candidate for the post-hackathon payments track alongside Stripe, not a replacement.
+
 ## What's next
 Priorities and acceptance criteria live in REQUIREMENTS.md; owner decisions in DECISIONS.md. Track 1–5 and 7–8 are done; 4 is live; 6 waits on Stripe; 9 is next.
 
