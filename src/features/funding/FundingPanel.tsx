@@ -14,13 +14,16 @@ import {
   type PledgeModel,
   SegmentedBar,
   Stat,
+  useToast,
 } from '../../components'
+import { SignInPrompt } from '../auth/SignIn'
 
 // Track 2 owns this folder.
 const CHOICES: PledgeModel[] = ['any', ...MODELS]
 
 export function FundingPanel({ problemId }: { problemId: string }) {
   const user = useUser()
+  const toast = useToast()
   const [goal, setGoal] = useState<number | null>(null)
   const [pledges, setPledges] = useState<Pledge[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -110,6 +113,10 @@ export function FundingPanel({ problemId }: { problemId: string }) {
     }
     setAmount('')
     add(data as Pledge, true)
+    toast({
+      title: `Pledge recorded: ${dollars(cents)}`,
+      description: `${model === 'any' ? 'For any model' : `For ${MODEL_LABEL[model]}`}. Pledges are recorded, not charged.`,
+    })
   }
 
   return (
@@ -162,7 +169,7 @@ export function FundingPanel({ problemId }: { problemId: string }) {
           </Button>
         </form>
       ) : (
-        <p className="muted">Sign in to pledge.</p>
+        <SignInPrompt action="pledge" />
       )}
       {error && <ErrorMessage>{error}</ErrorMessage>}
       <p className="panel-footnote">Pledges are recorded, not charged.</p>

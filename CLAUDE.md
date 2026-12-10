@@ -19,3 +19,5 @@ Several agent sessions work on OpenProblem at the same time. Two sessions editin
 
 - Styles: tokens in `src/styles/tokens.css` (spec in `DESIGN.md`), look in `src/App.css` and `src/index.css`.
 - Structure: screens build from the component library in `src/components/` (import from `src/components`). To change how something looks, edit the CSS; to change markup, edit the component, not each screen.
+- `npm run dev`, then open `#/ui`: every component with sample data, no sign-in needed. Dev builds only.
+- Feedback: confirm outcomes with `useToast()`; keep errors the person must fix inline. Actions that need an account use `<SignInPrompt>` / `useSignIn()` (`src/features/auth`), which opens the sign-in dialog in place.

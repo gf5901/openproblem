@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useUser } from '../../lib/auth'
 import { supabase } from '../../lib/supabase'
-import { Button, EmptyState, ErrorMessage, Field, MoneyInput, Notice, PageHeader } from '../../components'
+import { Button, EmptyState, ErrorMessage, Field, MoneyInput, Notice, PageHeader, useToast } from '../../components'
+import { SignInPrompt } from '../auth/SignIn'
 
 type Similar = { id: string; title: string; score: number }
 
 export function SubmitProblem() {
   const user = useUser()
+  const toast = useToast()
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
   const [criteria, setCriteria] = useState('')
@@ -28,7 +30,10 @@ export function SubmitProblem() {
     return (
       <section>
         <PageHeader title="Post a problem" />
-        <EmptyState>Sign in to post a problem. You can post up to 5.</EmptyState>
+        <EmptyState>
+          <SignInPrompt action="post a problem" />
+          <p className="text-muted">You can post up to 5.</p>
+        </EmptyState>
       </section>
     )
 
@@ -45,6 +50,7 @@ export function SubmitProblem() {
       .single()
     setSaving(false)
     if (error) return setError(error.message.includes('at most 5') ? 'You already have 5 problems posted.' : error.message)
+    toast({ title: 'Problem posted', description: 'Share its page so people can fund it.' })
     location.hash = `#/p/${data.id}`
   }
 

@@ -11,11 +11,24 @@ import {
   Prose,
   SectionHeader,
   Sources,
+  Row,
+  SegmentedControl,
+  type SegmentOption,
   ToggleButton,
+  useToast,
 } from '../../components'
+import { SignInPrompt } from '../auth/SignIn'
+
+type Sort = 'verified' | 'newest'
+const SORTS: SegmentOption<Sort>[] = [
+  { value: 'verified', label: 'Most verified' },
+  { value: 'newest', label: 'Newest' },
+]
 
 export function Findings({ problemId }: { problemId: string }) {
   const user = useUser()
+  const toast = useToast()
+  const [sort, setSort] = useState<Sort>('verified')
   const [findings, setFindings] = useState<Finding[]>([])
   const [verifs, setVerifs] = useState<Verification[]>([])
   const [body, setBody] = useState('')
@@ -76,6 +89,8 @@ export function Findings({ problemId }: { problemId: string }) {
     if (error) return setError(error.message)
     setBody('')
     setSources('')
+    setSort('newest')
+    toast({ title: 'Finding posted', description: 'Others can now verify or dispute it.' })
     load()
   }
 
@@ -86,8 +101,19 @@ export function Findings({ problemId }: { problemId: string }) {
       .from('verifications')
       .upsert({ finding_id: findingId, user_id: user.id, verdict: v }, { onConflict: 'finding_id,user_id' })
     if (error) return setError(error.message)
+    toast({ title: v === 'verified' ? 'Marked as verified' : 'Marked as disputed', tone: 'info' })
     load()
   }
+
+  const rows = findings.map((f) => {
+    const these = verifs.filter((v) => v.finding_id === f.id)
+    const ok = these.filter((v) => v.verdict === 'verified').length
+    const no = these.filter((v) => v.verdict === 'disputed').length
+    const my = user ? these.find((v) => v.user_id === user.id)?.verdict : undefined
+    return { f, ok, no, my }
+  })
+  // findings arrive newest first; a stable sort keeps that order within ties.
+  if (sort === 'verified') rows.sort((a, b) => b.ok - b.no - (a.ok - a.no))
 
   return (
     <section className="findings-section" aria-labelledby="findings-heading">
@@ -120,14 +146,15 @@ export function Findings({ problemId }: { problemId: string }) {
           </div>
         </form>
       ) : (
-        <p className="muted">Sign in to post a finding or verify one.</p>
+        <SignInPrompt action="post a finding or verify one" />
       )}
       {findings.length === 0 && <EmptyState>No findings yet.</EmptyState>}
-      {findings.map((f) => {
-        const these = verifs.filter((v) => v.finding_id === f.id)
-        const ok = these.filter((v) => v.verdict === 'verified').length
-        const no = these.filter((v) => v.verdict === 'disputed').length
-        const my = user ? these.find((v) => v.user_id === user.id)?.verdict : undefined
+      {findings.length > 1 && (
+        <Row justify="end">
+          <SegmentedControl label="Sort findings" options={SORTS} value={sort} onChange={setSort} />
+        </Row>
+      )}
+      {rows.map(({ f, ok, no, my }) => {
         return (
           <Card key={f.id} variant="finding" as="article">
             <div className="finding-meta">
