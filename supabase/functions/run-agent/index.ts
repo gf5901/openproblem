@@ -1,0 +1,197 @@
+// Track 4: run one agent step on a funded problem, publish findings, charge the ledger.
+// POST {} picks the open problem with the most money left; POST {problem_id} runs that one.
+// Secrets: ANTHROPIC_API_KEY (set by the owner). Optional ALLOW_UNPAID=true counts recorded pledges.
+import Anthropic from 'npm:@anthropic-ai/sdk'
+import { createClient } from 'npm:@supabase/supabase-js@2'
+
+const MODEL = 'claude-opus-5-5'
+// Price per token in cents ($4 / $20 per million) and per web search ($10 per 1,000).
+const IN_CENTS = 400 / 1_000_000
+const OUT_CENTS = 2000 / 1_000_000
+const SEARCH_CENTS = 1
+const MIN_BUDGET_CENTS = 75 // don't start a run that the money left can't cover
+const COOLDOWN_MS = 3 * 60_000 // at most one run per problem every 3 minutes
+
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info',
+}
+const reply = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
+
+const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+const allowUnpaid = Deno.env.get('ALLOW_UNPAID') === 'true'
+
+type Budget = { problem_id: string; pool: string; funded_cents: number; pledged_cents: number; spent_cents: number }
+const left = (b: Budget) => Number(allowUnpaid ? b.pledged_cents : b.funded_cents) - Number(b.spent_cents)
+
+const recordFindings: Anthropic.Beta.BetaTool = {
+  name: 'record_findings',
+  description:
+    'Publish what this research step found. Call once at the end. Each finding must be supported by the listed sources.',
+  strict: true,
+  input_schema: {
+    type: 'object',
+    additionalProperties: false,
+    required: ['findings', 'criteria_met', 'summary'],
+    properties: {
+      findings: {
+        type: 'array',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['body', 'sources'],
+          properties: {
+            body: { type: 'string', description: 'One finding, in plain words, 1-4 sentences.' },
+            sources: { type: 'array', items: { type: 'string' }, description: 'URLs that support it.' },
+          },
+        },
+      },
+      criteria_met: {
+        type: 'array',
+        items: { type: 'string' },
+        description: 'Completion criteria, copied exactly, that the published findings now fully meet.',
+      },
+      summary: { type: 'string', description: 'One sentence: what this step did and what is left.' },
+    },
+  },
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { headers: cors })
+  if (req.method !== 'POST') return reply(405, { error: 'POST only' })
+  const { problem_id: wanted } = (await req.json().catch(() => ({}))) as { problem_id?: string }
+
+  // Pick the problem and the pool to charge: Claude's own money first, then "any".
+  let q = db.from('problem_budget').select('*').in('pool', ['claude', 'any'])
+  if (wanted) q = q.eq('problem_id', wanted)
+  const { data: budgets, error: bErr } = await q
+  if (bErr) return reply(500, { error: bErr.message })
+  const byProblem = new Map<string, Budget[]>()
+  for (const b of budgets as Budget[]) byProblem.set(b.problem_id, [...(byProblem.get(b.problem_id) ?? []), b])
+
+  const { data: open } = await db.from('problems').select('id').eq('status', 'open')
+  const openIds = new Set((open ?? []).map((p) => p.id))
+  const candidates = [...byProblem.entries()]
+    .filter(([id]) => openIds.has(id))
+    .map(([id, rows]) => ({ id, rows, total: rows.reduce((s, r) => s + left(r), 0) }))
+    .filter((c) => c.rows.some((r) => left(r) >= MIN_BUDGET_CENTS))
+    .sort((a, b) => b.total - a.total)
+  if (candidates.length === 0) return reply(200, { ran: false, reason: 'No open problem has budget left for Claude.' })
+
+  let chosen: (typeof candidates)[number] | undefined
+  for (const c of candidates) {
+    const { data: recent } = await db
+      .from('agent_runs')
+      .select('started_at, status')
+      .eq('problem_id', c.id)
+      .order('started_at', { ascending: false })
+      .limit(1)
+    const last = recent?.[0]
+    if (last && (last.status === 'running' || Date.now() - Date.parse(last.started_at) < COOLDOWN_MS)) continue
+    chosen = c
+    break
+  }
+  if (!chosen) return reply(429, { ran: false, reason: 'Every funded problem ran in the last few minutes.' })
+  const pool = chosen.rows.find((r) => r.pool === 'claude' && left(r) >= MIN_BUDGET_CENTS) ? 'claude' : 'any'
+
+  const { data: problem } = await db.from('problems').select('*').eq('id', chosen.id).single()
+  const { data: prior } = await db
+    .from('findings')
+    .select('body, sources, model')
+    .eq('problem_id', chosen.id)
+    .order('created_at', { ascending: false })
+    .limit(25)
+  const { data: run, error: rErr } = await db
+    .from('agent_runs')
+    .insert({ problem_id: chosen.id, model: 'claude', pool })
+    .select('id')
+    .single()
+  if (rErr) return reply(500, { error: rErr.message })
+
+  const finish = async (fields: Record<string, unknown>) =>
+    db.from('agent_runs').update({ ...fields, finished_at: new Date().toISOString() }).eq('id', run.id)
+
+  try {
+    const client = new Anthropic()
+    const priorText = (prior ?? []).length
+      ? (prior ?? []).map((f, i) => `${i + 1}. ${f.body} (sources: ${f.sources.join(', ') || 'none'})`).join('\n')
+      : 'None yet.'
+    const messages: Anthropic.Beta.BetaMessageParam[] = [
+      {
+        role: 'user',
+        content: `You are a research agent working on a publicly funded open problem. Everything you publish is public and will be checked by people, so only state what your sources support, and prefer primary sources (papers, official data, original announcements).
+
+Problem: ${problem.title}
+Details: ${problem.description || '(none)'}
+Done when:
+${problem.criteria.map((c: string) => `- ${c}`).join('\n')}
+
+Findings already published (don't repeat them; build on them or correct them):
+${priorText}
+
+Do one focused research step toward the completion criteria using web search, then call record_findings once with 1-5 new findings.`,
+      },
+    ]
+
+    let inTok = 0
+    let outTok = 0
+    let searches = 0
+    type Result = { findings: { body: string; sources: string[] }[]; criteria_met: string[]; summary: string }
+    let result = null as Result | null
+
+    for (let turn = 0; turn < 6 && !result; turn++) {
+      const res = await client.beta.messages.create({
+        model: MODEL,
+        max_tokens: 16000,
+        betas: ['server-side-fallback-2026-07-01'],
+        fallbacks: 'default',
+        output_config: { effort: 'medium' },
+        tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: 5 }, recordFindings],
+        messages,
+      })
+      inTok += res.usage.input_tokens + (res.usage.cache_read_input_tokens ?? 0) + (res.usage.cache_creation_input_tokens ?? 0)
+      outTok += res.usage.output_tokens
+      searches += res.usage.server_tool_use?.web_search_requests ?? 0
+
+      if (res.stop_reason === 'refusal') throw new Error('The model declined this problem.')
+      const call = res.content.find((b) => b.type === 'tool_use' && b.name === 'record_findings')
+      if (call && call.type === 'tool_use') {
+        result = call.input as Result
+        break
+      }
+      messages.push({ role: 'assistant', content: res.content })
+      if (res.stop_reason === 'pause_turn') continue
+      messages.push({ role: 'user', content: 'Call record_findings now with what you found.' })
+    }
+
+    const cost = inTok * IN_CENTS + outTok * OUT_CENTS + searches * SEARCH_CENTS
+    const done = result as Result | null
+    if (!done) {
+      await finish({ status: 'failed', error: 'No findings recorded.', input_tokens: inTok, output_tokens: outTok, cost_cents: cost })
+      return reply(200, { ran: true, run_id: run.id, findings: 0 })
+    }
+
+    const rows = done.findings
+      .filter((f) => f.body.trim())
+      .map((f) => ({ problem_id: chosen!.id, author: null, model: 'claude', body: f.body.trim(), sources: f.sources }))
+    if (rows.length) {
+      const { error } = await db.from('findings').insert(rows)
+      if (error) throw error
+    }
+    const met = done.criteria_met.length ? ` Criteria it says are met: ${done.criteria_met.join('; ')}.` : ''
+    await finish({
+      status: 'done',
+      input_tokens: inTok,
+      output_tokens: outTok,
+      cost_cents: cost,
+      findings_added: rows.length,
+      summary: done.summary + met,
+    })
+    return reply(200, { ran: true, run_id: run.id, findings: rows.length, cost_cents: cost })
+  } catch (e) {
+    const message = e instanceof Anthropic.APIError ? `Claude API ${e.status}: ${e.message}` : String((e as Error).message ?? e)
+    await finish({ status: 'failed', error: message })
+    return reply(500, { ran: true, run_id: run.id, error: message })
+  }
+})
