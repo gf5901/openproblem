@@ -42,7 +42,7 @@ coalesce((select sum(r.output_tokens) from public.agent_runs r
 
 Then `BudgetRow` gains the two fields and RunsPanel can show "X tokens" per pool and a problem total. Cheap, read-only, no RLS change.
 
-**Follow-up spec — RunsPanel owner:** surface **cost per finding** (`sum(cost_cents where status='done') / sum(findings_added)`) — "$0.42 per published finding" is the pitch in one stat. Derivable client-side from data already loaded; no schema change needed.
+**Follow-up spec — RunsPanel owner:** surface **cost per finding** (`sum(cost_cents where status='done') / sum(findings_added)`) — "$0.42 per published finding" is the pitch in one stat. Derivable client-side from data already loaded; no schema change needed. **Shipped (2026-12-10):** the Agent spend headline reads "… · $0.11 per published finding" (done runs only, over the newest 50 loaded).
 
 **Simplification (2026-12-10):** the four-column budget table reads like a spreadsheet. Default view should lead with **"left to spend"** per pool; pledged/paid/spent collapse behind an expand or footnote. The paid-vs-pledged split must remain visible *somewhere* on the page permanently — that's REQ-3's cutover protection, not column count.
 
@@ -72,7 +72,7 @@ Today `status='solved'` is unreachable: criteria render as a static list, findin
 - Pledge form warns when the chosen pool's remaining budget is ~0 ("agents have spent this problem's budget").
 - Each user's own pledges identifiable (see REQ-5) with their status.
 
-**Done (2026-12-10):** FundingPanel splits the pledged total into Paid / Pledged, not charged yet / Refunded (refunded shown only when non-zero, and excluded from the headline, bar and backer count); status changes arrive live. The pledge form warns when agents have spent the chosen pool's paid money (paid minus spent below the runner's minimum). Still open: own-pledge status, which moves to REQ-5's `#/me`.
+**Done (2026-12-10):** FundingPanel splits the pledged total into Paid / Pledged, not charged yet / Refunded (refunded shown only when non-zero, and excluded from the headline, bar and backer count); status changes arrive live. The pledge form warns when agents have spent the chosen pool's paid money (paid minus spent below the runner's minimum), and also when the pool's paid money never reached a run's minimum. Still open: own-pledge status, which moves to REQ-5's `#/me`.
 
 ---
 

@@ -147,6 +147,11 @@ export function RunsPanel({ problemId }: { problemId: string }) {
     .filter((r) => HAS_AGENT[r.pool])
     .reduce((s, r) => s + r.left, 0);
   const runCount = runs?.length ?? 0;
+  // "$0.42 per published finding": done runs only, over the runs loaded (newest 50).
+  const doneRuns = (runs ?? []).filter((r) => r.status === "done");
+  const doneCost = doneRuns.reduce((s, r) => s + Number(r.cost_cents), 0);
+  const doneFindings = doneRuns.reduce((s, r) => s + r.findings_added, 0);
+  const perFinding = doneFindings > 0 ? doneCost / doneFindings : null;
 
   let status: string | null = null;
   if (budget && total.pledged > 0) {
@@ -165,7 +170,7 @@ export function RunsPanel({ problemId }: { problemId: string }) {
       <Eyebrow id="runs-heading">Agent spend</Eyebrow>
       <Stat
         value={usd(total.spent)}
-        label={`spent of ${usd(total.funded)} paid · ${runCount === RUN_LIMIT ? `${RUN_LIMIT}+` : runCount} ${runCount === 1 ? "run" : "runs"}`}
+        label={`spent of ${usd(total.funded)} paid · ${runCount === RUN_LIMIT ? `${RUN_LIMIT}+` : runCount} ${runCount === 1 ? "run" : "runs"}${perFinding !== null ? ` · ${usd(perFinding)} per published finding` : ""}`}
       />
 
       {error && <ErrorMessage>Couldn't load agent spend: {error}</ErrorMessage>}
