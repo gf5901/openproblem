@@ -15,8 +15,13 @@ export const TOPICS = [
 ] as const
 export type Topic = (typeof TOPICS)[number]['value']
 export const isTopic = (value: unknown): value is Topic => TOPICS.some((t) => t.value === value)
-/** A topic this build doesn't know (added to the database later) reads as "Other". */
-export const topicLabel = (topic: string) => TOPICS.find((t) => t.value === topic)?.label ?? 'Other'
+/**
+ * Use on every problem read from the database. A topic this build doesn't know
+ * (added to the database after it was built) counts as "other" everywhere:
+ * label, filter and edit form then agree.
+ */
+export const toTopic = (value: unknown): Topic => (isTopic(value) ? value : 'other')
+export const topicLabel = (topic: Topic) => TOPICS.find((t) => t.value === topic)!.label
 
 export interface Problem {
   id: string

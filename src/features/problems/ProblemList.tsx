@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import heroVice from '../../assets/hero-vice.jpg'
 import { replaceQuery, useQuery } from '../../lib/route'
 import { supabase } from '../../lib/supabase'
-import { dollars, isTopic, type Problem, TOPICS, type Topic, topicLabel } from '../../lib/types'
+import { dollars, isTopic, type Problem, TOPICS, type Topic, topicLabel, toTopic } from '../../lib/types'
 import {
   Button,
   CardList,
@@ -77,7 +77,9 @@ export function ProblemList() {
   const topic: Topic | 'all' = isTopic(topicParam) ? topicParam : 'all'
   const q = params.get('q') ?? ''
 
-  // The list answers each keystroke; the address catches up once typing pauses.
+  // The list answers each keystroke; the address catches up once typing pauses,
+  // or just before a click acts: a link then leaves from an address that has
+  // the search (so Back returns to it), and the logo clears it.
   // When the address changes on its own (Back, the logo), the box follows it.
   const [text, setText] = useState(q)
   const [seenQ, setSeenQ] = useState(q)
@@ -87,8 +89,13 @@ export function ProblemList() {
   }
   useEffect(() => {
     if (text.trim() === q) return
-    const t = setTimeout(() => setParam('q', text.trim()), 300)
-    return () => clearTimeout(t)
+    const save = () => setParam('q', text.trim())
+    const t = setTimeout(save, 300)
+    addEventListener('click', save, true)
+    return () => {
+      clearTimeout(t)
+      removeEventListener('click', save, true)
+    }
   }, [text, q])
 
   useEffect(() => {
@@ -100,13 +107,17 @@ export function ProblemList() {
       if (p.error || t.error) return setError((p.error ?? t.error)!.message)
       const totals = new Map(t.data.map((x) => [x.problem_id, x]))
       setRows(
-        (p.data as (Problem & { findings: { count: number }[] })[]).map((x) => ({
-          ...x,
-          raised: Number(totals.get(x.id)?.raised_cents ?? 0),
-          backers: Number(totals.get(x.id)?.backers ?? 0),
-          findings: x.findings[0]?.count ?? 0,
-          text: fold([x.title, x.description, ...x.criteria, topicLabel(x.topic)].join(' ')),
-        })),
+        (p.data as (Problem & { findings: { count: number }[] })[]).map((x) => {
+          const topic = toTopic(x.topic)
+          return {
+            ...x,
+            topic,
+            raised: Number(totals.get(x.id)?.raised_cents ?? 0),
+            backers: Number(totals.get(x.id)?.backers ?? 0),
+            findings: x.findings[0]?.count ?? 0,
+            text: fold([x.title, x.description, ...x.criteria, topicLabel(topic)].join(' ')),
+          }
+        }),
       )
     })()
   }, [])
@@ -193,64 +204,71 @@ export function ProblemList() {
         </div>
       )}
 
-      {error ? (
-        <ErrorMessage>Couldn't load problems: {error}</ErrorMessage>
-      ) : !rows ? (
-        <Loading>Loading problems…</Loading>
-      ) : rows.length === 0 ? (
-        <EmptyState>
-          No problems yet. <a href="#/new">Post the first one.</a>
-        </EmptyState>
-      ) : shown.length === 0 ? (
-        <EmptyState>
-          {!filtered ? (
-            <p>
-              {NONE_YET[status]} {status === 'open' && <a href="#/new">Post one.</a>}
-            </p>
-          ) : (
-            <>
-              <p>{noMatch}</p>
-              {elsewhere > 0 ? (
-                <Button size="compact" onClick={() => setParam('status', 'all')}>
-                  Look in all statuses ({elsewhere})
-                </Button>
-              ) : (
-                <Button size="compact" onClick={clearFilters}>
-                  {words.length === 0 ? 'Show all topics' : topic === 'all' ? 'Clear search' : 'Clear search and topic'}
-                </Button>
-              )}
-            </>
-          )}
-        </EmptyState>
-      ) : (
-        <CardList label="Problems">
-          {shown.map((r) => (
-            <li key={r.id}>
-              <LinkCard href={`#/p/${r.id}`}>
-                <div className="ledger-row">
-                  <div className="ledger-main">
-                    <span className="problem-card-title">{r.title}</span>
-                    <div className="ledger-sub">
-                      <StatusBadge status={r.status} />
-                      <TopicBadge topic={r.topic} />
-                      <span className="ledger-backers">
-                        {plural(r.backers, 'backer')} · {plural(r.findings, 'finding')}
-                      </span>
+      {/* Tall enough that a shorter list doesn't pull the toolbar away from where it is being used. */}
+      <div className="index-results">
+        {error ? (
+          <ErrorMessage>Couldn't load problems: {error}</ErrorMessage>
+        ) : !rows ? (
+          <Loading>Loading problems…</Loading>
+        ) : rows.length === 0 ? (
+          <EmptyState>
+            No problems yet. <a href="#/new">Post the first one.</a>
+          </EmptyState>
+        ) : shown.length === 0 ? (
+          <EmptyState>
+            {!filtered ? (
+              <p>
+                {NONE_YET[status]} {status === 'open' && <a href="#/new">Post one.</a>}
+              </p>
+            ) : (
+              <>
+                <p>{noMatch}</p>
+                {elsewhere > 0 ? (
+                  <Button size="compact" onClick={() => setParam('status', 'all')}>
+                    Look in all statuses ({elsewhere})
+                  </Button>
+                ) : (
+                  <Button size="compact" onClick={clearFilters}>
+                    {words.length === 0
+                      ? 'Show all topics'
+                      : topic === 'all'
+                        ? 'Clear search'
+                        : 'Clear search and topic'}
+                  </Button>
+                )}
+              </>
+            )}
+          </EmptyState>
+        ) : (
+          <CardList label="Problems">
+            {shown.map((r) => (
+              <li key={r.id}>
+                <LinkCard href={`#/p/${r.id}`}>
+                  <div className="ledger-row">
+                    <div className="ledger-main">
+                      <span className="problem-card-title">{r.title}</span>
+                      <div className="ledger-sub">
+                        <StatusBadge status={r.status} />
+                        <TopicBadge topic={r.topic} />
+                        <span className="ledger-backers">
+                          {plural(r.backers, 'backer')} · {plural(r.findings, 'finding')}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="ledger-funding">
+                      <div className="ledger-figures">
+                        <strong>{dollars(r.raised)}</strong>
+                        <span>of {dollars(r.goal_cents)}</span>
+                      </div>
+                      <ProgressBar value={r.raised} max={r.goal_cents} label="Funding raised toward the goal" />
                     </div>
                   </div>
-                  <div className="ledger-funding">
-                    <div className="ledger-figures">
-                      <strong>{dollars(r.raised)}</strong>
-                      <span>of {dollars(r.goal_cents)}</span>
-                    </div>
-                    <ProgressBar value={r.raised} max={r.goal_cents} label="Funding raised toward the goal" />
-                  </div>
-                </div>
-              </LinkCard>
-            </li>
-          ))}
-        </CardList>
-      )}
+                </LinkCard>
+              </li>
+            ))}
+          </CardList>
+        )}
+      </div>
     </section>
   )
 }

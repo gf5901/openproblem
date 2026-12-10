@@ -388,6 +388,12 @@ a.pill--topic:hover {
   flex-basis: 100%;
 }
 
+/* With the toolbar scrolled up under the header, the results still fill the
+   screen, so a filter that shortens the list doesn't make the page jump. */
+.index-results {
+  min-height: calc(100dvh - 15rem);
+}
+
 .index-heading {
   font-size: var(--text-h2);
   color: var(--text-primary);

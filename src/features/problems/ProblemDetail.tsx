@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { indexHref, usePageTitle } from '../../lib/route'
 import { supabase } from '../../lib/supabase'
-import type { Problem } from '../../lib/types'
+import { type Problem, toTopic } from '../../lib/types'
 import { Findings } from '../findings/Findings'
 import { FundingPanel } from '../funding/FundingPanel'
 import { RunsPanel } from '../runs/RunsPanel'
@@ -19,12 +19,16 @@ export function ProblemDetail({ id }: { id: string }) {
       .select('*')
       .eq('id', id)
       .single()
-      .then(({ data, error }) => (error ? setError(error.message) : setP(data as Problem)))
+      .then(({ data, error }) =>
+        error ? setError(error.message) : setP({ ...data, topic: toTopic(data.topic) } as Problem),
+      )
   }, [id])
   useEffect(load, [load])
   usePageTitle(p?.title)
 
-  // Back to the list as the person left it, filters included.
+  // Back to the list as the person left it, filters included. The topic links to
+  // that topic's list: open problems, or every status when this one isn't open,
+  // so the list always has the problem it was reached from.
   const back = (
     <a href={indexHref()} className="back-link">
       ← Index
@@ -48,7 +52,7 @@ export function ProblemDetail({ id }: { id: string }) {
             aside={
               <Row>
                 <StatusBadge status={p.status} />
-                <TopicBadge topic={p.topic} href={`#/?topic=${p.topic}`} />
+                <TopicBadge topic={p.topic} href={`#/?topic=${p.topic}${p.status === 'open' ? '' : '&status=all'}`} />
                 <EditProblemButton problem={p} onChanged={load} />
                 <CloseProblemButton problem={p} onChanged={load} />
               </Row>

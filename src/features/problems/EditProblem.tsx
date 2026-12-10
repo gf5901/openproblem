@@ -87,7 +87,8 @@ function EditForm({ problem, onCancel, onDone }: { problem: Problem; onCancel: (
       description: description.trim(),
       goal_cents: cents,
       criteria,
-      topic,
+      // Left alone, the topic isn't sent and the saved one stays, even one this build doesn't know.
+      topic: topic === problem.topic ? null : topic,
     })
     setBusy(false)
     if (error)
