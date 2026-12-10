@@ -9,6 +9,7 @@
 -- two can't drift apart.
 
 -- criteria: [{"id": "<criterion id>" or null, "body": "..."}, ...] in display order.
+-- supabase/topics.sql replaces this function with one that also takes a topic.
 create function public.edit_problem(problem uuid, title text, description text, goal_cents integer, criteria jsonb)
 returns void
 language plpgsql security definer set search_path = public as $$

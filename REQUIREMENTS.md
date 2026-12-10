@@ -134,6 +134,17 @@ Update policy exists. **Close and reopen shipped (2026-12-10):** a "Close proble
 
 Internal terms leak into the UI: "pool," "pledged vs funded vs spent," "verdict," "criterion." One pass over user-facing strings: pool → "model budget," criterion → keep "done when" (already good), verdict buttons → "Confirm"/"Dispute" if clearer. Docs/schema keep precise terms; only display copy changes.
 
+### REQ-12 · Find a problem: topics, search, filter, sort
+
+> **As a** visitor, **I want** to narrow the list by topic, status or words, **so that** I can find the problems I care about once there is more than a screenful.
+
+**Acceptance criteria**
+- Every problem has one topic from a fixed list. The poster picks it when posting and can change it later.
+- The index filters by topic and by status (open, solved, closed, all), searches title, details and criteria, and sorts by newest, most funded or most findings.
+- A filtered list has its own address, and going back from a problem returns to it.
+
+**Built (2026-12-10):** all of the above; `supabase/topics.sql` has to be applied before it ships. One topic from a fixed list, not free tags: the filter stays short and there is nothing to moderate or merge. Not built: more than one topic per problem, and search on the server (the browser filters the whole list, which is fine while it loads in one request).
+
 ---
 
 ## P2 — Next

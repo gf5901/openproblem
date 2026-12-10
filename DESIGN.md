@@ -80,7 +80,8 @@ Eyebrows (`Funding`, `Agent spend`, form kicker) are small Jakarta 700 in `--acc
 
 - **Header:** sticky with a solid canvas background (static on phones, where it wraps to two rows). Archivo wordmark beside the brand mark (`<Logo>`). The theme toggle is a small soft pill.
 - **Home hero:** the dusk photo (`src/assets/hero-vice.jpg`) in a rounded box, kept crisp. One violet layer (`--hero-dusk`, screen-blended) lifts the photo's black shadows to violet; the box background is the same violet, so they read as one sky. Headline, one paragraph and a white pill button sit in a single column on the dark left; the horizon glows on the right. At 820px and below the text sits on plain violet and the horizon moves to a band underneath. No tint gradients, no text shadow, no glow under the box.
-- **Problem cards:** white/plum cards in a gap-separated list. Title, status pill and backer count on the left; a big condensed `$raised` with an 8px rounded horizon progress bar on the right.
+- **Index toolbar:** above the cards, one row: a pill search box, the status segmented control and the sort select. Topic chips sit on the next row, each with a count; the chosen chip has a flamingo border and soft fill. On phones each control takes a full row.
+- **Problem cards:** white/plum cards in a gap-separated list. Title, status pill, a neutral topic pill, and backer and finding counts on the left; a big condensed `$raised` with an 8px rounded horizon progress bar on the right.
 - **Buttons:** pill shaped, 40px (34px compact). Primary is solid flamingo, flat; secondary is a surface with a 1.5px border. Press nudges 1px down.
 - **Panels:** rounded 24px cards with a 4px gradient top edge, set with `--panel-edge` (sunset for Funding, teal→violet for Agent spend). The edge is a background layer, so the panel needs no `overflow: hidden`.
 - **Done when:** a card; each criterion has a round orange ring that becomes a green check when met.

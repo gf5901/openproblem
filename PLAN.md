@@ -19,8 +19,8 @@ Every track builds on these and leaves them alone. A change to them goes through
 |---|---|
 | Tables, row-level security, `similar_problems(q)`, `problem_totals` view, Realtime | `supabase/schema.sql` (already applied) |
 | Supabase client (publishable key only) | `src/lib/supabase.ts` |
-| Types, `MODELS`, `dollars()` | `src/lib/types.ts` |
-| Routes `#/`, `#/new`, `#/p/<id>` | `src/lib/route.ts`, `src/App.tsx` |
+| Types, `MODELS`, `TOPICS`, `dollars()` | `src/lib/types.ts` |
+| Routes `#/`, `#/new`, `#/p/<id>`; the index keeps its filters after `?` (`useQuery`, `replaceQuery`) | `src/lib/route.ts`, `src/App.tsx` |
 | Sign-in (magic link), `useUser()` | `src/lib/auth.tsx` |
 | Deploy on every push to `main` | `.github/workflows/pages.yml` |
 
@@ -89,6 +89,12 @@ Owns `src/features/runs/`. `RunsPanel` is live on the problem page.
 
 ### Track 9: Solved state (open)
 REQ-2 in REQUIREMENTS.md, spec in SOLVED-STATE.md. Decided (DECISIONS.md E1): anyone proposes solved with evidence; the poster confirms. It needs a schema change (criteria as their own table, findings linked to criteria), so one session owns `supabase/` while it lands. Until it's built, a funded problem never closes, and the agent keeps running until its budget is spent.
+
+### Track 10: Topics and browsing (built; `topics.sql` not applied yet)
+`supabase/topics.sql` gives every problem one topic from a fixed list (`TOPICS` in `src/lib/types.ts`), sets it on the five problems already posted, and adds a `topic` argument to `edit_problem()`. Apply it before this code goes live: posting sends `topic`, which fails until the column exists.
+- Index (`ProblemList`): search over title, details and criteria; a status filter (Open by default); sort by newest, most funded or most findings; topic chips with counts. The filters live in the address (`#/?status=solved&topic=math&sort=funded&q=ramsey`), so a filtered list can be shared and is still there after Back.
+- The poster picks the topic when posting and can change it in Edit. Cards and the problem page show it; on the problem page it links to the index filtered by that topic. Cards also show the number of findings.
+- Filtering runs in the browser over the whole list. Move it into the query when the list gets too long to load at once.
 
 ## Money flows
 
