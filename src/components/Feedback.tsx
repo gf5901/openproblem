@@ -9,10 +9,21 @@ export function ErrorMessage({ children }: { children: ReactNode }) {
   )
 }
 
-/** The duplicate-problem notice: a calm warning with a title and a list. */
-export function Notice({ title, children }: { title: ReactNode; children?: ReactNode }) {
+/**
+ * A calm banner with a title: a warning (the duplicate-problem notice), news
+ * that something is waiting (a solved proposal), or success (solved).
+ */
+export function Notice({
+  title,
+  tone = 'warning',
+  children,
+}: {
+  title: ReactNode
+  tone?: 'warning' | 'info' | 'success'
+  children?: ReactNode
+}) {
   return (
-    <div className="similar" role="status">
+    <div className={tone === 'warning' ? 'similar' : `similar similar--${tone}`} role="status">
       <p className="similar-title">{title}</p>
       {children}
     </div>

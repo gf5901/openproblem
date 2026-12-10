@@ -541,6 +541,111 @@
   border: 1.5px solid var(--accent-warm);
 }
 
+.criteria li.criteria-met::before {
+  background: var(--status-verified);
+  border-color: var(--status-verified);
+}
+
+.criteria-detail {
+  margin-top: var(--space-1);
+  font-size: var(--text-ui);
+}
+
+.criteria-evidence {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.criteria .criteria-evidence li {
+  padding-left: 0;
+}
+
+.criteria .criteria-evidence li::before {
+  content: none;
+}
+
+.evidence-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.evidence-link:hover {
+  color: var(--text-primary);
+}
+
+.evidence-count {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  color: var(--status-verified);
+  white-space: nowrap;
+}
+
+.criteria-actions {
+  margin-top: var(--space-5);
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+/* Propose-solved dialog */
+.propose-form {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.propose-criterion {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.propose-criterion legend {
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+}
+
+.propose-option {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  font-size: var(--text-ui);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.propose-option input {
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.proposal-note {
+  font-style: italic;
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+}
+
+.funding-resolution {
+  margin-top: var(--space-4);
+  color: var(--text-secondary);
+}
+
+.run-claim {
+  font-size: var(--text-ui);
+}
+
 /* --- Funding Panel (The Single Enclosed Focal Surface) --- */
 .panel {
   background: var(--bg-surface);
@@ -1002,6 +1107,20 @@
   display: grid;
   gap: var(--space-2);
   animation: vice-enter 180ms var(--ease-out);
+}
+
+.similar--info {
+  background: var(--status-open-soft);
+  border-left-color: var(--status-open);
+}
+
+.similar--success {
+  background: var(--status-verified-soft);
+  border-left-color: var(--status-verified);
+}
+
+.detail-primary > .similar {
+  margin-bottom: var(--space-6);
 }
 
 .similar-title {

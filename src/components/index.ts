@@ -16,6 +16,7 @@ export {
   Breakdown,
   type BreakdownRow,
   Checklist,
+  type ChecklistItem,
   Legend,
   type LegendItem,
   ProgressBar,

@@ -246,7 +246,7 @@ export function RunsPanel({ problemId }: { problemId: string }) {
                 {r.findings_added === 1 ? "finding" : "findings"} ·{" "}
                 {(r.input_tokens + r.output_tokens).toLocaleString()} tokens
               </div>
-              {r.summary && <Prose>{r.summary}</Prose>}
+              {r.summary && <RunSummary text={r.summary} />}
               {r.status === "failed" && (
                 <p className="run-error">
                   {r.error
@@ -263,5 +263,22 @@ export function RunsPanel({ problemId }: { problemId: string }) {
         then Any.
       </p>
     </Card>
+  );
+}
+
+// run-agent appends the model's own claim as " Criteria it says are met: a; b."
+// It is a hint, never proof: only verified findings count toward solved (REQ-2).
+const CLAIM = " Criteria it says are met: ";
+function RunSummary({ text }: { text: string }) {
+  const at = text.indexOf(CLAIM);
+  if (at < 0) return <Prose>{text}</Prose>;
+  return (
+    <>
+      <Prose>{text.slice(0, at)}</Prose>
+      <p className="muted run-claim">
+        The agent thinks these criteria are met: {text.slice(at + CLAIM.length).replace(/\.$/, "")}. That counts only
+        once people verify its findings.
+      </p>
+    </>
   );
 }

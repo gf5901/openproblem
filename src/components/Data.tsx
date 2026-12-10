@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { cx } from './cx'
 import { shortUrl } from './format'
+import { VisuallyHidden } from './Layout'
 
 const percent = (value: number, max: number) => (max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0)
 
@@ -106,13 +107,26 @@ export function Stat({ value, label, pulse = 0 }: { value: string; label?: React
   )
 }
 
-/** Completion criteria as an unchecked list. */
-export function Checklist({ items, label }: { items: string[]; label?: string }) {
+export type ChecklistItem = { key: string; text: ReactNode; met?: boolean; detail?: ReactNode }
+
+/**
+ * Completion criteria. Plain strings render as an unchecked list; items with
+ * `met` show a filled mark when true, and `detail` sits under the text
+ * (the evidence for a criterion, or why it isn't met yet).
+ */
+export function Checklist({ items, label }: { items: (string | ChecklistItem)[]; label?: string }) {
   return (
     <ul className="criteria" aria-label={label}>
-      {items.map((item, i) => (
-        <li key={i}>{item}</li>
-      ))}
+      {items.map((item, i) => {
+        if (typeof item === 'string') return <li key={i}>{item}</li>
+        return (
+          <li key={item.key} className={cx(item.met && 'criteria-met')}>
+            {item.met !== undefined && <VisuallyHidden>{item.met ? 'Met: ' : 'Not met yet: '}</VisuallyHidden>}
+            {item.text}
+            {item.detail && <div className="criteria-detail">{item.detail}</div>}
+          </li>
+        )
+      })}
     </ul>
   )
 }

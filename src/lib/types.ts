@@ -11,6 +11,8 @@ export interface Problem {
   goal_cents: number
   status: 'open' | 'solved' | 'closed'
   created_at: string
+  solved_at: string | null
+  solved_by: string | null
 }
 export interface Pledge {
   id: string
@@ -35,6 +37,27 @@ export interface Verification {
   finding_id: string
   user_id: string
   verdict: 'verified' | 'disputed'
+}
+// Mirrors supabase/solved.sql (REQ-2).
+export interface Criterion {
+  id: string
+  problem_id: string
+  body: string
+  position: number
+}
+/** A finding cited as evidence for a criterion, when someone proposed solved. */
+export interface CriterionLink {
+  finding_id: string
+  criterion_id: string
+}
+export interface Proposal {
+  id: string
+  problem_id: string
+  proposed_by: string | null
+  note: string
+  status: 'proposed' | 'confirmed' | 'rejected'
+  created_at: string
+  resolved_at: string | null
 }
 // Mirrors supabase/ledger.sql (Track 7).
 export type Pool = Model | 'any'

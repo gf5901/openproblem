@@ -1,15 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import type { Problem } from '../../lib/types'
 import { Findings } from '../findings/Findings'
 import { FundingPanel } from '../funding/FundingPanel'
 import { RunsPanel } from '../runs/RunsPanel'
-import { Card, Checklist, ErrorMessage, Loading, PageHeader, StatusBadge } from '../../components'
+import { SolvedSection } from '../solved/Solved'
+import { ErrorMessage, Loading, PageHeader, StatusBadge } from '../../components'
 
 export function ProblemDetail({ id }: { id: string }) {
   const [p, setP] = useState<Problem | null>(null)
   const [error, setError] = useState<string | null>(null)
-  useEffect(() => {
+  const load = useCallback(() => {
     supabase
       .from('problems')
       .select('*')
@@ -17,6 +18,7 @@ export function ProblemDetail({ id }: { id: string }) {
       .single()
       .then(({ data, error }) => (error ? setError(error.message) : setP(data as Problem)))
   }, [id])
+  useEffect(load, [load])
 
   const back = (
     <a href="#/" className="back-link">
@@ -37,15 +39,12 @@ export function ProblemDetail({ id }: { id: string }) {
       <div className="detail-grid">
         <div className="detail-primary">
           <PageHeader title={p.title} aside={<StatusBadge status={p.status} />} lede={p.description || undefined} />
-          <Card variant="box" as="section" aria-labelledby="criteria-title">
-            <h3 id="criteria-title">Done when</h3>
-            <Checklist items={p.criteria} />
-          </Card>
+          <SolvedSection problem={p} onSolved={load} />
           <RunsPanel problemId={id} />
           <Findings problemId={id} />
         </div>
         <aside className="detail-rail">
-          <FundingPanel problemId={id} />
+          <FundingPanel problemId={id} status={p.status} solvedAt={p.solved_at} />
         </aside>
       </div>
     </article>

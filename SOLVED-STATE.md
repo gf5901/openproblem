@@ -137,3 +137,15 @@ Recommend the `security definer` function: schema-only change, no Edge Function 
 1. **Track 0:** `problem_criteria` + backfill + trigger, `finding_criteria`, `solution_proposals`, `problems.solved_at/solved_by`, `propose_solved()` function, RLS, Realtime publication.
 2. **Track 1:** criteria checklist with met-status, propose form, owner confirm/reject banner, solved state.
 3. **Track 3 (optional):** show criterion links on finding cards.
+
+## 9. As built (2026-12-10)
+
+Schema in `supabase/solved.sql`, UI in `src/features/solved/Solved.tsx`. Choices made while building:
+
+- **Propose is gated on "at least one verified finding", not "all criteria met".** Links are written only at proposal time (§2.2), so before the first proposal no criterion can show as met. The all-met rule is enforced where it can be: `propose_solved()` refuses unless every criterion gets at least one verified finding of this problem, and `resolve_proposal()` checks again at confirm time (evidence may have been disputed since).
+- **One waiting proposal per problem** (unique partial index), so there are no siblings to auto-reject.
+- `proposed_by` is nullable with `on delete set null` (§6).
+- `solved_by` is the owner who confirmed; the proposer stays on the proposal row.
+- A trigger stops direct updates into or out of `solved`; only `resolve_proposal()` can do it. Owners can still open and close their problems directly.
+- Pledges are refused on problems that aren't open (policy), and the funding panel shows resolution copy instead of the form.
+- Run summaries show the agent's "criteria met" claim as a hint, not a result.

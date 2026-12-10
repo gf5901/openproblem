@@ -156,7 +156,7 @@ export function Findings({ problemId }: { problemId: string }) {
       )}
       {rows.map(({ f, ok, no, my }) => {
         return (
-          <Card key={f.id} variant="finding" as="article">
+          <Card key={f.id} id={`finding-${f.id}`} tabIndex={-1} variant="finding" as="article">
             <div className="finding-meta">
               <AuthorBadge model={f.model} />
               <time className="finding-timestamp" dateTime={f.created_at}>

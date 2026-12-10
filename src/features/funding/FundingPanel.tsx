@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useUser } from '../../lib/auth'
 import { HAS_AGENT, MIN_RUN_CENTS, leftCents } from '../../lib/budget'
 import { supabase } from '../../lib/supabase'
-import { type BudgetRow, MODELS, dollars, type Pledge } from '../../lib/types'
+import { type BudgetRow, MODELS, dollars, type Pledge, type Problem } from '../../lib/types'
 import {
   Breakdown,
   Button,
@@ -23,7 +23,15 @@ import { SignInPrompt } from '../auth/SignIn'
 // Track 2 owns this folder.
 const CHOICES: PledgeModel[] = ['any', ...MODELS]
 
-export function FundingPanel({ problemId }: { problemId: string }) {
+export function FundingPanel({
+  problemId,
+  status = 'open',
+  solvedAt = null,
+}: {
+  problemId: string
+  status?: Problem['status']
+  solvedAt?: string | null
+}) {
   const user = useUser()
   const toast = useToast()
   const [goal, setGoal] = useState<number | null>(null)
@@ -186,7 +194,16 @@ export function FundingPanel({ problemId }: { problemId: string }) {
           ...(refunded > 0 ? [{ key: 'refunded', label: 'Refunded', value: dollars(refunded) }] : []),
         ]}
       />
-      {user ? (
+      {status === 'solved' ? (
+        <p className="funding-resolution" role="status">
+          Solved{solvedAt ? ` on ${new Date(solvedAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}` : ''}.
+          Pledging is closed and agents have stopped.
+        </p>
+      ) : status === 'closed' ? (
+        <p className="funding-resolution" role="status">
+          Closed by the person who posted it. Pledging is closed and agents have stopped.
+        </p>
+      ) : user ? (
         <form onSubmit={pledge} className="pledge-form">
           <MoneyInput
             min="1"
@@ -212,13 +229,13 @@ export function FundingPanel({ problemId }: { problemId: string }) {
         <SignInPrompt action="pledge" />
       )}
       {error && <ErrorMessage>{error}</ErrorMessage>}
-      {user && (model === 'gpt' || model === 'gemini') && (
+      {user && status === 'open' && (model === 'gpt' || model === 'gemini') && (
         <p className="muted" role="status">
           {MODEL_LABEL[model]} has no agent yet. Money pledged to it waits until one exists; it is never moved to
           Claude.
         </p>
       )}
-      {user && poolSpent && (
+      {user && status === 'open' && poolSpent && (
         <p className="muted" role="status">
           Agents have already spent the paid money for {model === 'any' ? 'any model' : MODEL_LABEL[model]} on this
           problem. A new pledge funds more runs only once it is paid.

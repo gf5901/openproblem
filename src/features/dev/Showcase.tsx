@@ -127,6 +127,18 @@ export function Showcase() {
             />
           </Row>
           <Checklist items={['A list with sources for each object', 'Each source is peer-reviewed']} />
+          <Checklist
+            label="Criteria with met status"
+            items={[
+              {
+                key: 'a',
+                text: 'At least 3 objects, each with its designation',
+                met: true,
+                detail: <span className="evidence-count">2 verified</span>,
+              },
+              { key: 'b', text: 'Each object cites a primary source', met: false, detail: <span className="muted">No verified finding yet</span> },
+            ]}
+          />
           <Sources sources={['https://www.minorplanetcenter.net/iau/lists/TNOs.html', 'Personal communication']} />
         </Stack>
       </Card>
@@ -144,6 +156,12 @@ export function Showcase() {
               <a href="#/ui">Catalogue trans-Neptunian objects found since 2020</a>
             </li>
           </ul>
+        </Notice>
+        <Notice tone="info" title="Proposed as solved on Dec 10, 2026">
+          <p>Waiting for the person who posted it to confirm.</p>
+        </Notice>
+        <Notice tone="success" title="Solved on Dec 10, 2026">
+          <p>Every criterion is backed by a finding people verified, and the poster confirmed it.</p>
         </Notice>
         <ErrorMessage>Couldn't load problems: network error</ErrorMessage>
         <EmptyState>No findings yet.</EmptyState>
