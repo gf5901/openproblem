@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useUser } from '../../lib/auth'
 import { supabase } from '../../lib/supabase'
+import { Button, EmptyState, ErrorMessage, Field, MoneyInput, Notice, PageHeader } from '../../components'
 
 type Similar = { id: string; title: string; score: number }
 
@@ -23,7 +24,13 @@ export function SubmitProblem() {
     return () => clearTimeout(t)
   }, [title])
 
-  if (!user) return <p>Sign in to post a problem. You can post up to 5.</p>
+  if (!user)
+    return (
+      <section>
+        <PageHeader title="Post a problem" />
+        <EmptyState>Sign in to post a problem. You can post up to 5.</EmptyState>
+      </section>
+    )
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -43,37 +50,51 @@ export function SubmitProblem() {
 
   return (
     <form onSubmit={submit} className="form">
-      <h1>Post a problem</h1>
-      <label>
-        Problem
-        <input value={title} onChange={(e) => setTitle(e.target.value)} required minLength={5} maxLength={140}
-          placeholder="Find every known object beyond Pluto's orbit discovered since 2020" />
-      </label>
+      <PageHeader
+        title="Post a problem"
+        lede="Say clearly what is unknown and exactly when it counts as solved. You can post up to 5."
+      />
+      <Field label="Problem">
+        <input
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          required
+          minLength={5}
+          maxLength={140}
+          placeholder="Find every known object beyond Pluto's orbit discovered since 2020"
+        />
+      </Field>
       {similar.length > 0 && (
-        <div className="similar">
-          <strong>Already being worked on. Fund one of these instead?</strong>
+        <Notice title="Already being worked on. Fund one of these instead?">
           <ul>
             {similar.map((s) => (
-              <li key={s.id}><a href={`#/p/${s.id}`}>{s.title}</a></li>
+              <li key={s.id}>
+                <a href={`#/p/${s.id}`}>{s.title}</a>
+              </li>
             ))}
           </ul>
-        </div>
+        </Notice>
       )}
-      <label>
-        Details
+      <Field label="Details">
         <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} />
-      </label>
-      <label>
-        Done when (one per line)
-        <textarea value={criteria} onChange={(e) => setCriteria(e.target.value)} rows={4}
-          placeholder={'A list with sources for each object\nEach source is a peer-reviewed paper or survey'} />
-      </label>
-      <label>
-        Funding goal (USD)
-        <input type="number" min={1} value={goal} onChange={(e) => setGoal(e.target.value)} required />
-      </label>
-      {error && <p className="error">{error}</p>}
-      <button type="submit" disabled={saving}>{saving ? 'Posting' : 'Post problem'}</button>
+      </Field>
+      <Field label="Done when" hint="One criterion per line. Findings are checked against these.">
+        <textarea
+          value={criteria}
+          onChange={(e) => setCriteria(e.target.value)}
+          rows={4}
+          placeholder={'A list with sources for each object\nEach source is a peer-reviewed paper or survey'}
+        />
+      </Field>
+      <Field label="Funding goal (USD)">
+        <MoneyInput min={1} value={goal} onChange={(e) => setGoal(e.target.value)} required />
+      </Field>
+      {error && <ErrorMessage>{error}</ErrorMessage>}
+      <div className="form-actions">
+        <Button variant="primary" type="submit" disabled={saving}>
+          {saving ? 'Posting…' : 'Post problem'}
+        </Button>
+      </div>
     </form>
   )
 }

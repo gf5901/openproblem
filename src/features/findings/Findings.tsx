@@ -1,17 +1,18 @@
-import { type CSSProperties, type FormEvent, useCallback, useEffect, useState } from 'react'
+import { type FormEvent, useCallback, useEffect, useState } from 'react'
 import { useUser } from '../../lib/auth'
 import { supabase } from '../../lib/supabase'
 import type { Finding, Verification } from '../../lib/types'
-
-const box: CSSProperties = { border: '1px solid #ddd', borderRadius: 6, padding: 12, margin: '8px 0' }
-const badge: CSSProperties = {
-  fontSize: 12,
-  padding: '1px 6px',
-  borderRadius: 4,
-  background: '#eef',
-  color: '#224',
-  marginRight: 8,
-}
+import {
+  AuthorBadge,
+  Button,
+  Card,
+  EmptyState,
+  ErrorMessage,
+  Prose,
+  SectionHeader,
+  Sources,
+  ToggleButton,
+} from '../../components'
 
 export function Findings({ problemId }: { problemId: string }) {
   const user = useUser()
@@ -68,7 +69,9 @@ export function Findings({ problemId }: { problemId: string }) {
       .split('\n')
       .map((s) => s.trim())
       .filter(Boolean)
-    const { error } = await supabase.from('findings').insert({ problem_id: problemId, body: body.trim(), sources: srcs })
+    const { error } = await supabase
+      .from('findings')
+      .insert({ problem_id: problemId, body: body.trim(), sources: srcs })
     setBusy(false)
     if (error) return setError(error.message)
     setBody('')
@@ -87,75 +90,80 @@ export function Findings({ problemId }: { problemId: string }) {
   }
 
   return (
-    <section>
-      <h2>Findings</h2>
-      {error && <p style={{ color: '#b00' }}>{error}</p>}
+    <section className="findings-section" aria-labelledby="findings-heading">
+      <SectionHeader
+        id="findings-heading"
+        title="Findings"
+        aside={`${findings.length} ${findings.length === 1 ? 'entry' : 'entries'}`}
+      />
+      {error && <ErrorMessage>{error}</ErrorMessage>}
       {user ? (
-        <form onSubmit={post} style={box}>
+        <form onSubmit={post} className="finding-composer">
           <textarea
             placeholder="What did you find?"
+            aria-label="Finding details"
             value={body}
             onChange={(e) => setBody(e.target.value)}
             rows={4}
-            style={{ width: '100%', boxSizing: 'border-box' }}
           />
           <textarea
             placeholder="Sources, one URL per line"
+            aria-label="Source URLs"
             value={sources}
             onChange={(e) => setSources(e.target.value)}
             rows={2}
-            style={{ width: '100%', boxSizing: 'border-box' }}
           />
-          <button type="submit" disabled={busy || !body.trim()}>
-            {busy ? 'Posting' : 'Post finding'}
-          </button>
+          <div className="finding-composer-actions">
+            <Button variant="primary" type="submit" disabled={busy || !body.trim()}>
+              {busy ? 'Posting…' : 'Post finding'}
+            </Button>
+          </div>
         </form>
       ) : (
-        <p>Sign in to post a finding or verify one.</p>
+        <p className="muted">Sign in to post a finding or verify one.</p>
       )}
-      {findings.length === 0 && <p>No findings yet.</p>}
+      {findings.length === 0 && <EmptyState>No findings yet.</EmptyState>}
       {findings.map((f) => {
         const these = verifs.filter((v) => v.finding_id === f.id)
         const ok = these.filter((v) => v.verdict === 'verified').length
         const no = these.filter((v) => v.verdict === 'disputed').length
         const my = user ? these.find((v) => v.user_id === user.id)?.verdict : undefined
         return (
-          <article key={f.id} style={box}>
-            <div style={{ fontSize: 13, opacity: 0.75 }}>
-              <span style={badge}>{f.model ?? 'Person'}</span>
-              {new Date(f.created_at).toLocaleString()}
+          <Card key={f.id} variant="finding" as="article">
+            <div className="finding-meta">
+              <AuthorBadge model={f.model} />
+              <time className="finding-timestamp" dateTime={f.created_at}>
+                {new Date(f.created_at).toLocaleString()}
+              </time>
             </div>
-            <p style={{ whiteSpace: 'pre-wrap' }}>{f.body}</p>
-            {f.sources.length > 0 && (
-              <ul>
-                {f.sources.map((s) => (
-                  <li key={s}>
-                    {/^https?:\/\//i.test(s) ? (
-                      <a href={s} target="_blank" rel="noopener noreferrer">
-                        {s}
-                      </a>
-                    ) : (
-                      s
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <div>
-              {ok} verified · {no} disputed
+            <Prose>{f.body}</Prose>
+            <Sources sources={f.sources} />
+            <div className="finding-footer">
+              <span className="verdict-counts">
+                {ok} verified · {no} disputed
+              </span>
               {user && (
-                <>
-                  {' '}
-                  <button type="button" disabled={my === 'verified'} onClick={() => verdict(f.id, 'verified')}>
+                <div className="verdict-actions">
+                  <ToggleButton
+                    tone="verified"
+                    pressed={my === 'verified'}
+                    disabled={my === 'verified'}
+                    onClick={() => verdict(f.id, 'verified')}
+                  >
                     Verify
-                  </button>{' '}
-                  <button type="button" disabled={my === 'disputed'} onClick={() => verdict(f.id, 'disputed')}>
+                  </ToggleButton>
+                  <ToggleButton
+                    tone="disputed"
+                    pressed={my === 'disputed'}
+                    disabled={my === 'disputed'}
+                    onClick={() => verdict(f.id, 'disputed')}
+                  >
                     Dispute
-                  </button>
-                </>
+                  </ToggleButton>
+                </div>
               )}
             </div>
-          </article>
+          </Card>
         )
       })}
     </section>

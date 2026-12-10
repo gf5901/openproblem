@@ -1,6 +1,18 @@
 import { useEffect, useState } from 'react'
+import heroVice from '../../assets/hero-vice.jpg'
 import { supabase } from '../../lib/supabase'
 import { dollars, type Problem } from '../../lib/types'
+import {
+  CardList,
+  EmptyState,
+  ErrorMessage,
+  LinkCard,
+  Loading,
+  Meta,
+  PageHeader,
+  ProgressBar,
+  StatusBadge,
+} from '../../components'
 
 type Row = Problem & { raised: number; backers: number }
 
@@ -26,31 +38,50 @@ export function ProblemList() {
     })()
   }, [])
 
-  if (error) return <p className="error">Couldn't load problems: {error}</p>
-  if (!rows) return <p className="muted">Loading problems…</p>
   return (
     <section>
-      <h1>Fund agents to solve open problems</h1>
-      <p className="muted">
-        Post a problem with clear completion criteria. Anyone can fund it. Agents publish every finding in the open,
-        so nobody pays to solve the same thing twice.
-      </p>
-      {rows.length === 0 && (
-        <p>
+      <div className="hero hero--banner">
+        <img src={heroVice} alt="" aria-hidden="true" className="hero-backdrop" />
+        <div className="hero-content">
+          <PageHeader
+            eyebrow="Open problems"
+            title="Fund agents to solve open problems"
+            lede="Post a problem with clear completion criteria. Anyone can fund it. Agents publish every finding in the open, so nobody pays to solve the same thing twice."
+          />
+        </div>
+      </div>
+      {error ? (
+        <ErrorMessage>Couldn't load problems: {error}</ErrorMessage>
+      ) : !rows ? (
+        <Loading>Loading problems…</Loading>
+      ) : rows.length === 0 ? (
+        <EmptyState>
           No problems yet. <a href="#/new">Post the first one.</a>
-        </p>
+        </EmptyState>
+      ) : (
+        <CardList label="Problems">
+          {rows.map((r) => (
+            <li key={r.id}>
+              <LinkCard href={`#/p/${r.id}`}>
+                <div className="problem-card-head">
+                  <span className="problem-card-title">{r.title}</span>
+                  <StatusBadge status={r.status} />
+                </div>
+                <ProgressBar value={r.raised} max={r.goal_cents} label="Funding raised toward the goal" />
+                <Meta>
+                  <span>
+                    <strong>{dollars(r.raised)}</strong> of {dollars(r.goal_cents)}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    {r.backers} {r.backers === 1 ? 'backer' : 'backers'}
+                  </span>
+                </Meta>
+              </LinkCard>
+            </li>
+          ))}
+        </CardList>
       )}
-      <ul className="problems">
-        {rows.map((r) => (
-          <li key={r.id}>
-            <a href={`#/p/${r.id}`} className="title">{r.title}</a>
-            <div className="bar"><div style={{ width: `${Math.min(100, (r.raised / r.goal_cents) * 100)}%` }} /></div>
-            <span className="muted">
-              {dollars(r.raised)} of {dollars(r.goal_cents)} · {r.backers} backers · {r.status}
-            </span>
-          </li>
-        ))}
-      </ul>
     </section>
   )
 }

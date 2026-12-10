@@ -1,13 +1,23 @@
-import { type FormEvent, useEffect, useState } from 'react'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useUser } from '../../lib/auth'
 import { supabase } from '../../lib/supabase'
 import { MODELS, dollars, type Pledge } from '../../lib/types'
+import {
+  Button,
+  Card,
+  ErrorMessage,
+  Eyebrow,
+  Legend,
+  MODEL_LABEL,
+  MoneyInput,
+  modelColor,
+  type PledgeModel,
+  SegmentedBar,
+  Stat,
+} from '../../components'
 
 // Track 2 owns this folder.
-type PledgeModel = Pledge['model']
 const CHOICES: PledgeModel[] = ['any', ...MODELS]
-const LABEL: Record<PledgeModel, string> = { any: 'Any', claude: 'Claude', gpt: 'GPT', gemini: 'Gemini' }
-const COLOR: Record<PledgeModel, string> = { any: '#888', claude: '#d97757', gpt: '#10a37f', gemini: '#4285f4' }
 
 export function FundingPanel({ problemId }: { problemId: string }) {
   const user = useUser()
@@ -17,11 +27,19 @@ export function FundingPanel({ problemId }: { problemId: string }) {
   const [amount, setAmount] = useState('')
   const [model, setModel] = useState<PledgeModel>('any')
   const [busy, setBusy] = useState(false)
+  const [pulseKey, setPulseKey] = useState(0)
+  const hydrated = useRef(false)
 
-  const add = (p: Pledge) => setPledges((prev) => (prev.some((x) => x.id === p.id) ? prev : [...prev, p]))
+  const add = (p: Pledge, isLive = false) =>
+    setPledges((prev) => {
+      if (prev.some((x) => x.id === p.id)) return prev
+      if (isLive && hydrated.current) setPulseKey((k) => k + 1)
+      return [...prev, p]
+    })
 
   useEffect(() => {
     let live = true
+    hydrated.current = false
     setPledges([])
     supabase
       .from('problems')
@@ -40,11 +58,13 @@ export function FundingPanel({ problemId }: { problemId: string }) {
       .then(({ data, error }) => {
         if (!live) return
         if (error) setError(error.message)
-        else
+        else {
+          hydrated.current = true
           setPledges((prev) => {
             const seen = new Set(prev.map((p) => p.id))
             return [...prev, ...(data as Pledge[]).filter((p) => !seen.has(p.id))]
           })
+        }
       })
     const channel = supabase
       .channel(`pledges:${problemId}`)
@@ -52,7 +72,7 @@ export function FundingPanel({ problemId }: { problemId: string }) {
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'pledges', filter: `problem_id=eq.${problemId}` },
         (payload) => {
-          if (live) add(payload.new as Pledge)
+          if (live) add(payload.new as Pledge, true)
         },
       )
       .subscribe()
@@ -68,7 +88,6 @@ export function FundingPanel({ problemId }: { problemId: string }) {
     m,
     cents: pledges.filter((p) => p.model === m).reduce((s, p) => s + p.amount_cents, 0),
   }))
-  const pct = goal ? Math.min(100, (raised / goal) * 100) : 0
 
   async function pledge(e: FormEvent) {
     e.preventDefault()
@@ -90,84 +109,63 @@ export function FundingPanel({ problemId }: { problemId: string }) {
       return
     }
     setAmount('')
-    add(data as Pledge)
+    add(data as Pledge, true)
   }
 
   return (
-    <section style={{ border: '1px solid #ddd', borderRadius: 8, padding: 16, margin: '16px 0' }}>
-      <h3 style={{ margin: '0 0 8px' }}>Funding</h3>
-      <div style={{ fontSize: 20, fontWeight: 600 }}>
-        {dollars(raised)}
-        <span style={{ fontSize: 14, fontWeight: 400, color: '#666' }}>
-          {goal !== null ? ` raised of ${dollars(goal)}` : ' raised'} · {backers}{' '}
-          {backers === 1 ? 'backer' : 'backers'}
-        </span>
-      </div>
-      <div
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(pct)}
-        style={{ height: 10, background: '#eee', borderRadius: 5, overflow: 'hidden', margin: '8px 0' }}
-      >
-        <div style={{ display: 'flex', height: '100%', width: `${pct}%`, transition: 'width 0.4s' }}>
-          {byModel.map(({ m, cents }) =>
-            cents > 0 ? (
-              <div key={m} title={`${LABEL[m]}: ${dollars(cents)}`} style={{ flex: cents, background: COLOR[m] }} />
-            ) : null,
-          )}
-        </div>
-      </div>
-      <ul style={{ listStyle: 'none', padding: 0, margin: '8px 0', display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-        {byModel.map(({ m, cents }) => (
-          <li key={m} style={{ fontSize: 14 }}>
-            <span
-              style={{
-                display: 'inline-block',
-                width: 10,
-                height: 10,
-                borderRadius: 5,
-                background: COLOR[m],
-                marginRight: 4,
-              }}
-            />
-            {LABEL[m]} {dollars(cents)}
-          </li>
-        ))}
-      </ul>
+    <Card variant="panel" as="section" aria-labelledby="funding-heading">
+      <Eyebrow id="funding-heading">Funding</Eyebrow>
+      <Stat
+        value={dollars(raised)}
+        pulse={pulseKey}
+        label={`${goal !== null ? `raised of ${dollars(goal)}` : 'raised'} · ${backers} ${backers === 1 ? 'backer' : 'backers'}`}
+      />
+      <SegmentedBar
+        label="Funding raised toward the goal"
+        max={goal ?? 0}
+        segments={byModel.map(({ m, cents }) => ({
+          key: m,
+          label: `${MODEL_LABEL[m]}: ${dollars(cents)}`,
+          value: cents,
+          color: modelColor(m),
+        }))}
+      />
+      <Legend
+        label="Pledged by model"
+        items={byModel.map(({ m, cents }) => ({
+          key: m,
+          label: MODEL_LABEL[m],
+          color: modelColor(m),
+          value: dollars(cents),
+        }))}
+      />
       {user ? (
-        <form onSubmit={pledge} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <label>
-            ${' '}
-            <input
-              type="number"
-              min="1"
-              step="any"
-              inputMode="decimal"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="10"
-              aria-label="Amount in dollars"
-              style={{ width: 80 }}
-              required
-            />
-          </label>
+        <form onSubmit={pledge} className="pledge-form">
+          <MoneyInput
+            min="1"
+            step="any"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="10"
+            aria-label="Amount in dollars"
+            required
+          />
           <select aria-label="Model" value={model} onChange={(e) => setModel(e.target.value as PledgeModel)}>
             {CHOICES.map((m) => (
               <option key={m} value={m}>
-                {m === 'any' ? 'Any model' : LABEL[m]}
+                {m === 'any' ? 'Any model' : MODEL_LABEL[m]}
               </option>
             ))}
           </select>
-          <button type="submit" disabled={busy}>
-            Pledge
-          </button>
+          <Button variant="primary" type="submit" disabled={busy}>
+            {busy ? 'Pledging…' : 'Pledge'}
+          </Button>
         </form>
       ) : (
-        <p style={{ margin: 0 }}>Sign in to pledge.</p>
+        <p className="muted">Sign in to pledge.</p>
       )}
-      {error && <p style={{ color: '#b00020', margin: '8px 0 0' }}>{error}</p>}
-      <p style={{ fontSize: 12, color: '#666', margin: '8px 0 0' }}>Pledges are recorded, not charged.</p>
-    </section>
+      {error && <ErrorMessage>{error}</ErrorMessage>}
+      <p className="panel-footnote">Pledges are recorded, not charged.</p>
+    </Card>
   )
 }

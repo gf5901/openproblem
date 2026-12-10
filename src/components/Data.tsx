@@ -1,0 +1,124 @@
+import type { CSSProperties, ReactNode } from 'react'
+import { cx } from './cx'
+import { shortUrl } from './format'
+
+const percent = (value: number, max: number) => (max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0)
+
+/** Thin progress track (problem list cards). */
+export function ProgressBar({ value, max, label }: { value: number; max: number; label: string }) {
+  const pct = percent(value, max)
+  return (
+    <div
+      className="progress-track"
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(pct)}
+    >
+      <div className="progress-fill" style={{ width: `${pct}%` }} />
+    </div>
+  )
+}
+
+export type Segment = { key: string; label: string; value: number; color: string }
+
+/**
+ * Progress toward max, split into coloured segments (funding by model).
+ * Segments carry only colour, so always pair this with a <Legend>.
+ */
+export function SegmentedBar({ segments, max, label }: { segments: Segment[]; max: number; label: string }) {
+  const pct = percent(
+    segments.reduce((s, x) => s + x.value, 0),
+    max,
+  )
+  return (
+    <div
+      className="funding-bar-track"
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(pct)}
+    >
+      <div className="funding-bar-fill" style={{ width: `${pct}%` }}>
+        {segments
+          .filter((s) => s.value > 0)
+          .map((s) => (
+            <div
+              key={s.key}
+              className="funding-bar-segment"
+              title={s.label}
+              style={{ flex: s.value, background: s.color } as CSSProperties}
+            />
+          ))}
+      </div>
+    </div>
+  )
+}
+
+export type LegendItem = { key: string; label: string; color: string; value?: ReactNode }
+
+/** Colour dot, label and optional value for each item. */
+export function Legend({ items, label }: { items: LegendItem[]; label?: string }) {
+  return (
+    <ul className="funding-legend" aria-label={label}>
+      {items.map((i) => (
+        <li key={i.key} className="funding-legend-item">
+          <span className="funding-dot" style={{ background: i.color }} aria-hidden="true" />
+          {i.label}
+          {i.value !== undefined && <> {i.value}</>}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/**
+ * Headline figure with a label beside it. Bump `pulse` (a counter) when the
+ * value changes live, for example on a Realtime pledge, to flash it briefly.
+ * Leave it at 0 for the first load so nothing flashes then.
+ */
+export function Stat({ value, label, pulse = 0 }: { value: string; label?: ReactNode; pulse?: number }) {
+  return (
+    <div className="funding-headline">
+      <span key={pulse} className={cx('funding-amount', pulse > 0 && 'funding-amount--pulse')}>
+        {value}
+      </span>
+      {label && <span className="funding-sub">{label}</span>}
+    </div>
+  )
+}
+
+/** Completion criteria as an unchecked list. */
+export function Checklist({ items, label }: { items: string[]; label?: string }) {
+  return (
+    <ul className="criteria" aria-label={label}>
+      {items.map((item, i) => (
+        <li key={i}>{item}</li>
+      ))}
+    </ul>
+  )
+}
+
+/** Source citations as chips. Only http(s) URLs become links. */
+export function Sources({ sources }: { sources: string[] }) {
+  if (sources.length === 0) return null
+  return (
+    <ul className="finding-sources" aria-label="Sources">
+      {sources.map((s) => (
+        <li key={s}>
+          {/^https?:\/\//i.test(s) ? (
+            <a className="finding-source-chip" href={s} target="_blank" rel="noopener noreferrer" title={s}>
+              {shortUrl(s)}
+            </a>
+          ) : (
+            <span className="finding-source-chip" title={s}>
+              {s}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}
