@@ -66,8 +66,9 @@ export function Privacy() {
         <SectionHeader title="Removing your data" />
         <p>
           Email <a href={`mailto:${CONTACT}`}>{CONTACT}</a> from your account's address and we will delete your account.
-          That removes your email address, the problems you posted, your pledges and your verdicts. Findings you posted
-          stay, with no account linked. Payment records Stripe keeps are covered by Stripe's own privacy policy.
+          That removes your email address and your verdicts. The problems, findings and pledges you posted stay public
+          with no account linked, because they are the record of what was funded and how the money was spent. Payment
+          records Stripe keeps are covered by Stripe's own privacy policy.
         </p>
 
         <SectionHeader title="Changes" />

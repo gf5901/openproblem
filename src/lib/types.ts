@@ -4,7 +4,7 @@ export const MODELS: Model[] = ['claude', 'gpt', 'gemini']
 
 export interface Problem {
   id: string
-  owner: string
+  owner: string | null // null once the poster deletes their account
   title: string
   description: string
   criteria: string[]
@@ -17,7 +17,7 @@ export interface Problem {
 export interface Pledge {
   id: string
   problem_id: string
-  user_id: string
+  user_id: string | null // null once the backer deletes their account
   model: Model | 'any'
   amount_cents: number
   status: 'recorded' | 'paid' | 'refunded'

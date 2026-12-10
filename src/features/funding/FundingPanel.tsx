@@ -150,7 +150,7 @@ export function FundingPanel({
   const paid = sum(pledges.filter((p) => p.status === 'paid'))
   const unpaid = sum(pledges.filter((p) => p.status === 'recorded'))
   const refunded = sum(pledges.filter((p) => p.status === 'refunded'))
-  const backers = new Set(active.map((p) => p.user_id)).size
+  const backers = new Set(active.map((p) => p.user_id ?? p.id)).size // a deleted account still counts once per pledge
   const byModel = CHOICES.map((m) => ({
     m,
     cents: sum(active.filter((p) => p.model === m)),
