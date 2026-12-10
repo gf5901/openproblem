@@ -979,9 +979,6 @@
   padding-top: var(--space-4);
 }
 
-.findings-section a {
-  overflow-wrap: anywhere;
-}
 
 .findings-header {
   display: flex;
@@ -1015,6 +1012,8 @@
 }
 
 .finding-card {
+  /* minmax(0, 1fr): a long source chip must shrink and ellipsize, not widen the card under the funding rail. */
+  grid-template-columns: minmax(0, 1fr);
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
@@ -1057,6 +1056,11 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2) var(--space-4);
+}
+
+.finding-sources li {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .finding-source-chip {
