@@ -48,7 +48,7 @@ Every flow below either feeds this loop or removes a reason someone would drop o
 | Hit 5-problem limit | Know *before* writing, not after submit | Gap — error only post-submit |
 | Publish | Land on own problem page, see it live | Done |
 | Return later | Find "my problems," see funding/findings accumulate | **Gap — no owner view at all** |
-| Fix a typo / close it | Edit or close own problem | Close and reopen done (REQ-6); **edit still a gap** |
+| Fix a typo / close it | Edit or close own problem | Edit, close and reopen done (REQ-6) |
 
 **Edge cases**
 - Title similar to existing but not identical → user posts a near-duplicate anyway. Acceptable for MVP; pgvector is the post-hackathon answer.

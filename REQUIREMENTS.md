@@ -110,7 +110,7 @@ Everything keys off `user_id` but renders as "Person".
 
 > **As a** problem owner, **I want** to edit my problem and close it, **so that** I can fix mistakes and stop agent spend on dead ends.
 
-Update policy exists. **Close and reopen shipped (2026-12-10):** a "Close problem" button beside the status for the poster, a confirm dialog, a "closed" banner on the problem page with Reopen for the poster, the closed badge on the list, and the pledge form replaced by a line saying why. No schema change. **Editing is still open**, waiting on solved state's criteria table (`problem_criteria`) so criteria edits go to the rows, not `problems.criteria`.
+Update policy exists. **Close and reopen shipped (2026-12-10):** a "Close problem" button beside the status for the poster, a confirm dialog, a "closed" banner on the problem page with Reopen for the poster, the closed badge on the list, and the pledge form replaced by a line saying why. No schema change. **Edit shipped (2026-12-10):** an "Edit" button beside the status for the poster (until solved) opens a dialog for title, details, criteria and goal. Saving goes through `edit_problem()` (`supabase/edit.sql`), which keeps `problem_criteria` rows and `problems.criteria` in step: an unchanged criterion keeps its evidence, a reworded or removed one loses it. Criteria can't change while a solved proposal waits for the owner.
 
 **Acceptance criteria**
 - Owner sees edit (title/description/criteria/goal) and status controls (open → closed; solved only via REQ-2).

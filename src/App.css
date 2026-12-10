@@ -1229,6 +1229,37 @@
   color: var(--text-primary);
 }
 
+.edit-form {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.edit-criteria {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.edit-criteria-list {
+  margin: 0;
+  padding-left: 22px;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.edit-criterion {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.edit-criterion input {
+  flex: 1;
+  min-width: 0;
+}
+
 .form-actions {
   display: flex;
   align-items: center;

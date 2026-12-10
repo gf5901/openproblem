@@ -7,6 +7,7 @@ import { RunsPanel } from '../runs/RunsPanel'
 import { SolvedSection } from '../solved/Solved'
 import { ErrorMessage, Loading, PageHeader, Row, StatusBadge } from '../../components'
 import { CloseProblemButton, ClosedNotice } from './CloseProblem'
+import { EditProblemButton } from './EditProblem'
 
 export function ProblemDetail({ id }: { id: string }) {
   const [p, setP] = useState<Problem | null>(null)
@@ -44,6 +45,7 @@ export function ProblemDetail({ id }: { id: string }) {
             aside={
               <Row>
                 <StatusBadge status={p.status} />
+                <EditProblemButton problem={p} onChanged={load} />
                 <CloseProblemButton problem={p} onChanged={load} />
               </Row>
             }

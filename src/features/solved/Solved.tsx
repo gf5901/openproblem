@@ -95,8 +95,13 @@ export function SolvedSection({ problem, onSolved }: { problem: Problem; onSolve
     setError(null)
   }, [problem.id])
 
+  // Reload when the owner edits the criteria (problems.criteria mirrors the rows).
+  const criteriaKey = problem.criteria.join('\n')
   useEffect(() => {
     load()
+  }, [load, criteriaKey])
+
+  useEffect(() => {
     const reload = () => load()
     const ch = supabase
       .channel(`solved-${problem.id}`)

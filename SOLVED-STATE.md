@@ -118,7 +118,7 @@ Recommend the `security definer` function: schema-only change, no Edge Function 
 
 ## 6. Edge cases
 
-- **Criteria edited after links exist** (REQ-6): normalized `problem_criteria` rows get new ids → links orphan. Mitigation: owner edit of criteria should warn "this will reset solved progress" or delete-and-recreate criteria rows (links cascade-delete, progress honestly resets).
+- **Criteria edited after links exist** (REQ-6, built in `supabase/edit.sql`): a criterion left unchanged keeps its id and evidence; a reworded one keeps its id but loses its evidence links; a removed one is deleted (links cascade). The edit form says so. Criteria can't change while a proposal waits.
 - **Finding disputed after problem solved**: sticky by rule §1.6. Accepted risk; a "reopen dispute" flow is post-MVP.
 - **Multiple proposals**: allowed; first confirmed wins, others become moot (mark `rejected` or leave `proposed` — spec: auto-reject siblings on confirm via the same function).
 - **Owner proposes own problem**: allowed — proposal still needs evidence; owner confirming own proposal is fine (they own the call).
