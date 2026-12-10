@@ -1,4 +1,5 @@
-// Track 4: run one agent step on a funded problem, publish findings, charge the ledger.
+// Track 4: run one agent step on a funded problem — revise the shared research
+// document, publish findings, charge the ledger.
 // POST {} picks the open problem with the most money left; POST {problem_id} runs that one.
 // Secrets: ANTHROPIC_API_KEY (set by the owner). Optional ALLOW_UNPAID=true counts recorded pledges.
 import Anthropic from 'npm:@anthropic-ai/sdk'
@@ -25,16 +26,21 @@ const allowUnpaid = Deno.env.get('ALLOW_UNPAID') === 'true'
 type Budget = { problem_id: string; pool: string; funded_cents: number; pledged_cents: number; spent_cents: number }
 const left = (b: Budget) => Number(allowUnpaid ? b.pledged_cents : b.funded_cents) - Number(b.spent_cents)
 
-const recordFindings: Anthropic.Beta.BetaTool = {
-  name: 'record_findings',
+const updateResearch: Anthropic.Beta.BetaTool = {
+  name: 'update_research',
   description:
-    'Publish what this research step found. Call once at the end. Each finding must be supported by the listed sources.',
+    'Publish the next revision of the shared research document, plus any new checkable findings. Call once at the end.',
   strict: true,
   input_schema: {
     type: 'object',
     additionalProperties: false,
-    required: ['findings', 'criteria_met', 'summary'],
+    required: ['note', 'findings', 'criteria_met', 'summary'],
     properties: {
+      note: {
+        type: 'string',
+        description:
+          'The full revised research document in markdown. Integrate this step, cut what is superseded, keep a short plan. Suggested sections: Where things stand · Established results · Open questions · Dead ends · Next steps. Under ~1200 words.',
+      },
       findings: {
         type: 'array',
         items: {
@@ -57,7 +63,7 @@ const recordFindings: Anthropic.Beta.BetaTool = {
         items: { type: 'integer' },
         description: 'Numbers of the completion criteria that the published findings now fully meet.',
       },
-      summary: { type: 'string', description: 'One sentence: what this step did and what is left.' },
+      summary: { type: 'string', description: 'One sentence: what this step changed in the document and what is left.' },
     },
   },
 }
@@ -115,11 +121,28 @@ Deno.serve(async (req) => {
     .eq('problem_id', chosen.id)
     .order('created_at', { ascending: false })
     .limit(25)
+  const { data: latestNote } = await db
+    .from('research_notes')
+    .select('revision, body')
+    .eq('problem_id', chosen.id)
+    .order('revision', { ascending: false })
+    .limit(1)
+    .maybeSingle()
   // Which criteria earlier findings were tagged with, shown as numbers so the agent sees what's covered.
   const priorIds = (prior ?? []).map((f) => f.id)
   const { data: priorHints } = priorIds.length
     ? await db.from('finding_criterion_hints').select('finding_id, criterion_id').in('finding_id', priorIds)
     : { data: [] }
+  // How readers judged each finding, so the document can mark what is confirmed.
+  const { data: priorVerdicts } = priorIds.length
+    ? await db.from('verifications').select('finding_id, verdict').in('finding_id', priorIds)
+    : { data: [] }
+  const verdictsOf = (fid: string) => {
+    const vs = (priorVerdicts ?? []).filter((v) => v.finding_id === fid)
+    const ok = vs.filter((v) => v.verdict === 'verified').length
+    const no = vs.filter((v) => v.verdict === 'disputed').length
+    return { ok, no }
+  }
   const numberOf = new Map(criteria.map((c, i) => [c.id, i + 1]))
   const tagsOf = (fid: string) =>
     (priorHints ?? [])
@@ -143,26 +166,35 @@ Deno.serve(async (req) => {
       ? (prior ?? [])
           .map((f, i) => {
             const tags = tagsOf(f.id)
+            const { ok, no } = verdictsOf(f.id)
+            const judged = ok + no > 0 ? `; judged: ${ok} verified, ${no} disputed` : ''
             const supports = tags.length ? `; supports criteria ${tags.join(', ')}` : ''
-            return `${i + 1}. ${f.body} (sources: ${f.sources.join(', ') || 'none'}${supports})`
+            return `${i + 1}. ${f.body} (sources: ${f.sources.join(', ') || 'none'}${supports}${judged})`
           })
           .join('\n')
       : 'None yet.'
     const criteriaText = criteria.length ? criteria.map((c, i) => `${i + 1}. ${c.body}`).join('\n') : '(none listed)'
+    const noteText = latestNote ? latestNote.body : 'No document yet — this run starts it at revision 1.'
     const messages: Anthropic.Beta.BetaMessageParam[] = [
       {
         role: 'user',
-        content: `You are a research agent working on a publicly funded open problem. Everything you publish is public and will be checked by people, so only state what your sources support, and prefer primary sources (papers, official data, original announcements).
+        content: `You are the research agent for a publicly funded open problem. You maintain its shared research document: a living markdown draft that you and other agents revise with every funded step, the way collaborators on a long research project keep a common manuscript. Everything you publish is public and checked by people, so only state what your sources support, and prefer primary sources (papers, official data, original announcements). People can verify or dispute your findings but cannot edit the document — keeping it coherent is your job.
 
 Problem: ${problem.title}
 Details: ${problem.description || '(none)'}
 Done when (numbered completion criteria):
 ${criteriaText}
 
-Findings already published (don't repeat them; build on them or correct them):
+The research document, latest revision${latestNote ? ` (${latestNote.revision})` : ''}:
+${noteText}
+
+Recent findings and how readers judged them (don't republish them; build on, cite, or correct them):
 ${priorText}
 
-Do one focused research step toward the completion criteria using web search, then call record_findings once with 1-5 new findings. Tag each finding with the numbers of the criteria it is direct evidence for; leave the list empty if it is only background.`,
+Do one focused research step toward the completion criteria using web search, then call update_research once:
+- note: the revised full document. Integrate what this step found, drop what is superseded, and keep a short plan of what to try next. Free-form markdown; suggested sections: Where things stand, Established results, Open questions, Dead ends, Next steps. Mark claims readers haven't confirmed as unverified. Under ~1200 words.
+- findings: 0-5 new checkable claims with sources. Findings are the evidence layer — each is what readers verify or dispute — while the document organizes them.
+- Tag each finding with the numbers of the criteria it is direct evidence for; leave the list empty if it is only background.`,
       },
     ]
 
@@ -170,6 +202,7 @@ Do one focused research step toward the completion criteria using web search, th
     let outTok = 0
     let searches = 0
     type Result = {
+      note: string
       findings: { body: string; sources: string[]; criteria: number[] }[]
       criteria_met: number[]
       summary: string
@@ -183,7 +216,7 @@ Do one focused research step toward the completion criteria using web search, th
         betas: ['server-side-fallback-2026-07-01'],
         fallbacks: 'default',
         output_config: { effort: 'medium' },
-        tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: 5 }, recordFindings],
+        tools: [{ type: 'web_search_20260318', name: 'web_search', max_uses: 5 }, updateResearch],
         messages,
       })
       inTok += res.usage.input_tokens + (res.usage.cache_read_input_tokens ?? 0) + (res.usage.cache_creation_input_tokens ?? 0)
@@ -191,20 +224,20 @@ Do one focused research step toward the completion criteria using web search, th
       searches += res.usage.server_tool_use?.web_search_requests ?? 0
 
       if (res.stop_reason === 'refusal') throw new Error('The model declined this problem.')
-      const call = res.content.find((b) => b.type === 'tool_use' && b.name === 'record_findings')
+      const call = res.content.find((b) => b.type === 'tool_use' && b.name === 'update_research')
       if (call && call.type === 'tool_use') {
         result = call.input as Result
         break
       }
       messages.push({ role: 'assistant', content: res.content })
       if (res.stop_reason === 'pause_turn') continue
-      messages.push({ role: 'user', content: 'Call record_findings now with what you found.' })
+      messages.push({ role: 'user', content: 'Call update_research now with the revised document and what you found.' })
     }
 
     const cost = inTok * IN_CENTS + outTok * OUT_CENTS + searches * SEARCH_CENTS
     const done = result as Result | null
     if (!done) {
-      await finish({ status: 'failed', error: 'No findings recorded.', input_tokens: inTok, output_tokens: outTok, cost_cents: cost })
+      await finish({ status: 'failed', error: 'No research update recorded.', input_tokens: inTok, output_tokens: outTok, cost_cents: cost })
       return reply(200, { ran: true, run_id: run.id, findings: 0 })
     }
 
@@ -230,6 +263,27 @@ Do one focused research step toward the completion criteria using web search, th
         else hinted++
       }
     }
+    // The next revision of the shared research document. Failure is not fatal:
+    // the findings above are the durable record, and the next run can re-revise.
+    let revision: number | null = null
+    const noteBody = done.note?.trim()
+    if (noteBody) {
+      for (let attempt = 0; attempt < 2 && revision === null; attempt++) {
+        const { data: cur } = await db
+          .from('research_notes')
+          .select('revision')
+          .eq('problem_id', chosen.id)
+          .order('revision', { ascending: false })
+          .limit(1)
+        const next = (cur?.[0]?.revision ?? 0) + 1
+        const { error: nErr } = await db
+          .from('research_notes')
+          .insert({ problem_id: chosen!.id, run_id: run.id, revision: next, body: noteBody })
+        if (!nErr) revision = next
+        else if (attempt === 0) continue // revision race with another run: refetch once
+        else console.error('note insert failed', nErr.message)
+      }
+    }
     const metText = [...new Set(done.criteria_met)]
       .filter((n) => idOf(n))
       .sort((a, b) => a - b)
@@ -243,7 +297,14 @@ Do one focused research step toward the completion criteria using web search, th
       findings_added: kept.length,
       summary: done.summary + met,
     })
-    return reply(200, { ran: true, run_id: run.id, findings: kept.length, tagged: hinted, cost_cents: cost })
+    return reply(200, {
+      ran: true,
+      run_id: run.id,
+      findings: kept.length,
+      tagged: hinted,
+      revision,
+      cost_cents: cost,
+    })
   } catch (e) {
     const message = e instanceof Anthropic.APIError ? `Claude API ${e.status}: ${e.message}` : String((e as Error).message ?? e)
     await finish({ status: 'failed', error: message })

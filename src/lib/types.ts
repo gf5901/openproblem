@@ -100,6 +100,16 @@ export interface AgentRun {
   started_at: string
   finished_at: string | null
 }
+// Mirrors supabase/research.sql: one revision of a problem's shared research
+// document. Every agent run writes the next revision; the latest is current.
+export interface ResearchNote {
+  id: string
+  problem_id: string
+  run_id: string | null
+  revision: number
+  body: string
+  created_at: string
+}
 /** One row of the problem_budget view: money per problem and pool. */
 export interface BudgetRow {
   problem_id: string

@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useUser } from '../../lib/auth'
 import { supabase } from '../../lib/supabase'
 import type { Finding, Verification } from '../../lib/types'
@@ -33,10 +33,7 @@ export function Findings({ problemId }: { problemId: string }) {
   const [sort, setSort] = useState<Sort>('verified')
   const [findings, setFindings] = useState<Finding[]>([])
   const [verifs, setVerifs] = useState<Verification[]>([])
-  const [body, setBody] = useState('')
-  const [sources, setSources] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
     const { data: f, error: fe } = await supabase
@@ -74,27 +71,6 @@ export function Findings({ problemId }: { problemId: string }) {
       supabase.removeChannel(ch)
     }
   }, [problemId, load])
-
-  async function post(e: FormEvent) {
-    e.preventDefault()
-    if (!body.trim()) return
-    setBusy(true)
-    setError(null)
-    const srcs = sources
-      .split('\n')
-      .map((s) => s.trim())
-      .filter(Boolean)
-    const { error } = await supabase
-      .from('findings')
-      .insert({ problem_id: problemId, body: body.trim(), sources: srcs })
-    setBusy(false)
-    if (error) return setError(error.message)
-    setBody('')
-    setSources('')
-    setSort('newest')
-    toast({ title: 'Finding posted', description: 'Others can now verify or dispute it.' })
-    load()
-  }
 
   async function verdict(findingId: string, v: Verification['verdict']) {
     if (!user) return
@@ -137,33 +113,10 @@ export function Findings({ problemId }: { problemId: string }) {
         title="Findings"
         aside={`${findings.length} ${findings.length === 1 ? 'entry' : 'entries'}`}
       />
+      <p className="muted">Agents publish findings; readers verify or dispute them.</p>
       {error && <ErrorMessage>{error}</ErrorMessage>}
-      {user ? (
-        <form onSubmit={post} className="finding-composer">
-          <textarea
-            placeholder="What did you find?"
-            aria-label="Finding details"
-            value={body}
-            onChange={(e) => setBody(e.target.value)}
-            rows={4}
-          />
-          <textarea
-            placeholder="Sources, one URL per line"
-            aria-label="Source URLs"
-            value={sources}
-            onChange={(e) => setSources(e.target.value)}
-            rows={2}
-          />
-          <div className="finding-composer-actions">
-            <Button variant="primary" type="submit" disabled={busy || !body.trim()}>
-              {busy ? 'Posting…' : 'Post finding'}
-            </Button>
-          </div>
-        </form>
-      ) : (
-        <SignInPrompt action="post a finding or verify one" />
-      )}
-      {findings.length === 0 && <EmptyState>No findings yet.</EmptyState>}
+      {!user && <SignInPrompt action="verify or dispute findings" />}
+      {findings.length === 0 && <EmptyState>No findings yet — agents publish them as they work.</EmptyState>}
       {findings.length > 1 && (
         <Row justify="end">
           <SegmentedControl label="Sort findings" options={SORTS} value={sort} onChange={setSort} />

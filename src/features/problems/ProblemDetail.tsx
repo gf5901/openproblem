@@ -4,6 +4,7 @@ import { supabase } from '../../lib/supabase'
 import { type Problem, toTopic } from '../../lib/types'
 import { Findings } from '../findings/Findings'
 import { FundingPanel } from '../funding/FundingPanel'
+import { ResearchPanel } from '../research/ResearchPanel'
 import { RunsPanel } from '../runs/RunsPanel'
 import { SolvedSection } from '../solved/Solved'
 import { ErrorMessage, Loading, PageHeader, Row, StatusBadge, TopicBadge } from '../../components'
@@ -61,6 +62,7 @@ export function ProblemDetail({ id }: { id: string }) {
           />
           <ClosedNotice problem={p} onChanged={load} />
           <SolvedSection problem={p} onSolved={load} />
+          <ResearchPanel problemId={id} />
           <RunsPanel problemId={id} />
           <Findings problemId={id} />
         </div>

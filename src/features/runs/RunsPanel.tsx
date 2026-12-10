@@ -29,12 +29,14 @@ const usd = (cents: number | string) => {
 export function RunsPanel({ problemId }: { problemId: string }) {
   const [budget, setBudget] = useState<BudgetRow[] | null>(null);
   const [runs, setRuns] = useState<AgentRun[] | null>(null);
+  const [revisions, setRevisions] = useState<Map<string, number>>(new Map());
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
     setBudget(null);
     setRuns(null);
+    setRevisions(new Map());
     setError(null);
 
     const loadBudget = () =>
@@ -57,7 +59,25 @@ export function RunsPanel({ problemId }: { problemId: string }) {
           .slice(0, RUN_LIMIT);
       });
 
+    // Which research revision each run wrote, so the list reads as a changelog.
+    const loadNotes = () =>
+      supabase
+        .from("research_notes")
+        .select("run_id, revision")
+        .eq("problem_id", problemId)
+        .then(({ data }) => {
+          if (!live || !data) return;
+          setRevisions(
+            new Map(
+              (data as { run_id: string | null; revision: number }[])
+                .filter((n) => n.run_id)
+                .map((n) => [n.run_id!, n.revision]),
+            ),
+          );
+        });
+
     loadBudget();
+    loadNotes();
     supabase
       .from("agent_runs")
       .select("*")
@@ -104,6 +124,14 @@ export function RunsPanel({ problemId }: { problemId: string }) {
         { event: "*", schema: "public", table: "pledges", filter },
         () => {
           if (live) loadBudget();
+        },
+      )
+      // A finished run may have written a research revision.
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "research_notes", filter },
+        () => {
+          if (live) loadNotes();
         },
       )
       .subscribe();
@@ -242,6 +270,7 @@ export function RunsPanel({ problemId }: { problemId: string }) {
                 {r.findings_added}{" "}
                 {r.findings_added === 1 ? "finding" : "findings"} ·{" "}
                 {(r.input_tokens + r.output_tokens).toLocaleString()} tokens
+                {revisions.get(r.id) ? ` · research rev ${revisions.get(r.id)}` : ""}
               </div>
               {r.summary && <RunSummary text={r.summary} />}
               {r.status === "failed" && (
