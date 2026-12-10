@@ -79,8 +79,8 @@ Owns `supabase/functions/checkout/`, `supabase/functions/stripe-webhook/` and `s
 - Test mode first, tested on a local copy with Stripe's published test cards. The owner creates the Stripe account and pastes keys into Supabase secrets.
 - Then switch `ALLOW_UNPAID` off so only paid money runs agents.
 
-### Track 8: Public spend and runs (open)
-Owns `src/features/runs/`. Can start now: the tables exist.
+### Track 8: Public spend and runs (done)
+Owns `src/features/runs/`. `RunsPanel` is live on the problem page.
 - `RunsPanel({problemId})` on the problem page: budget per pool (funded or pledged, spent, remaining) from `problem_budget`, and a live list of `agent_runs` (model, status, cost, findings added, summary, error).
 - Realtime on `agent_runs`. Add it to `ProblemDetail` between funding and findings (one line in Track 1's file).
 

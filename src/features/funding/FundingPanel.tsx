@@ -172,6 +172,12 @@ export function FundingPanel({ problemId }: { problemId: string }) {
         <SignInPrompt action="pledge" />
       )}
       {error && <ErrorMessage>{error}</ErrorMessage>}
+      {user && (model === 'gpt' || model === 'gemini') && (
+        <p className="muted" role="status">
+          {MODEL_LABEL[model]} has no agent yet. Money pledged to it waits until one exists; it is never moved to
+          Claude.
+        </p>
+      )}
       <p className="panel-footnote">Pledges are recorded, not charged.</p>
     </Card>
   )
