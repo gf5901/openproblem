@@ -51,11 +51,20 @@ Deno.serve(async (req) => {
         return ok('removed')
       }
       case 'charge.refunded': {
+        // Full or partial, from refund-closed or by hand in the Stripe dashboard. amount_refunded is the
+        // running total on the charge, so events arriving out of order never lower it.
         const charge = event.data.object
-        if (!charge.refunded) return ok('partial refund ignored')
         const pi = typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.payment_intent?.id
-        if (pi) await db.from('pledges').update({ status: 'refunded' }).eq('payment_ref', pi)
-        return ok('refunded')
+        if (!pi) return ok('no payment intent')
+        const { data: pledge } = await db.from('pledges').select('id, refunded_cents').eq('payment_ref', pi).maybeSingle()
+        if (!pledge) return ok('no such pledge')
+        const refunded = Math.max(pledge.refunded_cents, charge.amount_refunded)
+        const { error } = await db
+          .from('pledges')
+          .update({ refunded_cents: refunded, ...(charge.refunded ? { status: 'refunded' } : {}) })
+          .eq('id', pledge.id)
+        if (error) throw error
+        return ok(charge.refunded ? 'refunded' : 'partly refunded')
       }
       default:
         return ok('ignored')

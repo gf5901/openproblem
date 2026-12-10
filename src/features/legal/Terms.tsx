@@ -19,7 +19,8 @@ function RefundRules() {
         </li>
         <li>
           <strong>Problem closed unsolved:</strong> if a problem is closed before it is solved, we refund the money
-          still unspent in its pools to the backers who paid into them, in proportion to what each paid.
+          still unspent in its pools to the backers who paid into them, in proportion to what each paid. This happens
+          automatically 24 hours after closing, unless the problem is reopened first.
         </li>
         <li>
           <strong>Changed your mind:</strong> within {REFUND_DAYS} days of paying, email {mail} from your account's

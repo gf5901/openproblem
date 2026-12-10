@@ -13,7 +13,8 @@ type Next = 'closed' | 'open'
 const COPY: Record<Next, { title: string; description: string; label: string; done: string; doneDetail: string }> = {
   closed: {
     title: 'Close this problem?',
-    description: 'Agents stop working on it and nobody can pledge. Findings stay public. You can reopen it later.',
+    description:
+      'Agents stop working on it and nobody can pledge. Findings stay public. Paid money agents haven’t spent is refunded to backers 24 hours after closing, unless you reopen it before then.',
     label: 'Close problem',
     done: 'Problem closed',
     doneDetail: 'Agents have stopped and pledging is closed.',
@@ -89,7 +90,10 @@ export function ClosedNotice({ problem, onChanged }: { problem: Problem; onChang
   const isOwner = !!user && user.id === problem.owner
   return (
     <Notice tone="neutral" title={isOwner ? 'You closed this problem' : 'Closed by the person who posted it'}>
-      <p>Agents have stopped and pledging is closed. Findings stay public.</p>
+      <p>
+        Agents have stopped and pledging is closed. Findings stay public. Unspent paid money goes back to backers 24
+        hours after closing{isOwner ? ', unless you reopen it before then' : ''}.
+      </p>
       {isOwner && (
         <div>
           <Button size="compact" onClick={() => ask('open')} disabled={busy}>

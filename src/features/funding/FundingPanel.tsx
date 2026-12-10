@@ -143,13 +143,13 @@ export function FundingPanel({
     }
   }, [problemId])
 
-  // Refunded pledges no longer count toward the goal; the rest do, paid or not.
-  const sum = (ps: Pledge[]) => ps.reduce((s, p) => s + p.amount_cents, 0)
+  // What's left of each pledge after refunds counts toward the goal, paid or not.
+  const sum = (ps: Pledge[]) => ps.reduce((s, p) => s + p.amount_cents - (p.refunded_cents ?? 0), 0)
   const active = pledges.filter((p) => p.status !== 'refunded')
   const raised = sum(active)
   const paid = sum(pledges.filter((p) => p.status === 'paid'))
   const unpaid = sum(pledges.filter((p) => p.status === 'recorded'))
-  const refunded = sum(pledges.filter((p) => p.status === 'refunded'))
+  const refunded = pledges.reduce((s, p) => s + (p.refunded_cents ?? 0), 0)
   const backers = new Set(active.map((p) => p.user_id ?? p.id)).size // a deleted account still counts once per pledge
   const byModel = CHOICES.map((m) => ({
     m,

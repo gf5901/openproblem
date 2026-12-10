@@ -20,6 +20,7 @@ export interface Pledge {
   user_id: string | null // null once the backer deletes their account
   model: Model | 'any'
   amount_cents: number
+  refunded_cents?: number // set by Stripe refunds; status is 'refunded' once all of it is
   status: 'recorded' | 'paid' | 'refunded'
   payment_ref: string | null
   created_at: string
