@@ -143,7 +143,7 @@ Internal terms leak into the UI: "pool," "pledged vs funded vs spent," "verdict,
 - The index filters by topic and by status (open, solved, closed, all), searches title, details and criteria, and sorts by newest, most funded or most findings.
 - A filtered list has its own address, and going back from a problem returns to it.
 
-**Built (2026-12-10):** all of the above; `supabase/topics.sql` has to be applied before it ships. One topic from a fixed list, not free tags: the filter stays short and there is nothing to moderate or merge. Not built: more than one topic per problem, and search on the server (the browser filters the whole list, which is fine while it loads in one request).
+**Done (2026-12-11):** all of the above; `supabase/topics.sql` is applied. One topic from a fixed list, not free tags: the filter stays short and there is nothing to moderate or merge. Not built: more than one topic per problem, and search on the server (the browser filters the whole list, which is fine while it loads in one request).
 
 ---
 

@@ -1,5 +1,5 @@
 -- Topics: every problem has one, from a fixed list, so the index can be filtered by it.
--- Run after edit.sql. Not applied yet.
+-- Run after edit.sql. Applied 2026-12-11 in the Supabase SQL editor.
 --
 -- The list is fixed, not free tags: the filter stays short, and nobody has to
 -- tidy up "math", "maths" and "Mathematics". To add a topic, add it to the
