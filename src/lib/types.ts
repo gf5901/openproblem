@@ -45,7 +45,8 @@ export interface Criterion {
   body: string
   position: number
 }
-/** A finding cited as evidence for a criterion, when someone proposed solved. */
+/** A finding cited as evidence for a criterion, when someone proposed solved.
+ *  Same shape in finding_criterion_hints: criteria the agent tagged a finding with (a hint only). */
 export interface CriterionLink {
   finding_id: string
   criterion_id: string

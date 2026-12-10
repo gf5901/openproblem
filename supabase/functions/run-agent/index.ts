@@ -40,17 +40,22 @@ const recordFindings: Anthropic.Beta.BetaTool = {
         items: {
           type: 'object',
           additionalProperties: false,
-          required: ['body', 'sources'],
+          required: ['body', 'sources', 'criteria'],
           properties: {
             body: { type: 'string', description: 'One finding, in plain words, 1-4 sentences.' },
             sources: { type: 'array', items: { type: 'string' }, description: 'URLs that support it.' },
+            criteria: {
+              type: 'array',
+              items: { type: 'integer' },
+              description: 'Numbers of the completion criteria this finding is evidence for. Empty if none.',
+            },
           },
         },
       },
       criteria_met: {
         type: 'array',
-        items: { type: 'string' },
-        description: 'Completion criteria, copied exactly, that the published findings now fully meet.',
+        items: { type: 'integer' },
+        description: 'Numbers of the completion criteria that the published findings now fully meet.',
       },
       summary: { type: 'string', description: 'One sentence: what this step did and what is left.' },
     },
@@ -96,12 +101,32 @@ Deno.serve(async (req) => {
   const pool = chosen.rows.find((r) => r.pool === 'claude' && left(r) >= MIN_BUDGET_CENTS) ? 'claude' : 'any'
 
   const { data: problem } = await db.from('problems').select('*').eq('id', chosen.id).single()
+  // Criteria come from problem_criteria: owners edit them there, not in problems.criteria.
+  const { data: critRows, error: cErr } = await db
+    .from('problem_criteria')
+    .select('id, body')
+    .eq('problem_id', chosen.id)
+    .order('position')
+  if (cErr) return reply(500, { error: cErr.message })
+  const criteria = (critRows ?? []) as { id: string; body: string }[]
   const { data: prior } = await db
     .from('findings')
-    .select('body, sources, model')
+    .select('id, body, sources, model')
     .eq('problem_id', chosen.id)
     .order('created_at', { ascending: false })
     .limit(25)
+  // Which criteria earlier findings were tagged with, shown as numbers so the agent sees what's covered.
+  const priorIds = (prior ?? []).map((f) => f.id)
+  const { data: priorHints } = priorIds.length
+    ? await db.from('finding_criterion_hints').select('finding_id, criterion_id').in('finding_id', priorIds)
+    : { data: [] }
+  const numberOf = new Map(criteria.map((c, i) => [c.id, i + 1]))
+  const tagsOf = (fid: string) =>
+    (priorHints ?? [])
+      .filter((h) => h.finding_id === fid)
+      .map((h) => numberOf.get(h.criterion_id))
+      .filter((n): n is number => !!n)
+      .sort((a, b) => a - b)
   const { data: run, error: rErr } = await db
     .from('agent_runs')
     .insert({ problem_id: chosen.id, model: 'claude', pool })
@@ -115,8 +140,15 @@ Deno.serve(async (req) => {
   try {
     const client = new Anthropic()
     const priorText = (prior ?? []).length
-      ? (prior ?? []).map((f, i) => `${i + 1}. ${f.body} (sources: ${f.sources.join(', ') || 'none'})`).join('\n')
+      ? (prior ?? [])
+          .map((f, i) => {
+            const tags = tagsOf(f.id)
+            const supports = tags.length ? `; supports criteria ${tags.join(', ')}` : ''
+            return `${i + 1}. ${f.body} (sources: ${f.sources.join(', ') || 'none'}${supports})`
+          })
+          .join('\n')
       : 'None yet.'
+    const criteriaText = criteria.length ? criteria.map((c, i) => `${i + 1}. ${c.body}`).join('\n') : '(none listed)'
     const messages: Anthropic.Beta.BetaMessageParam[] = [
       {
         role: 'user',
@@ -124,20 +156,24 @@ Deno.serve(async (req) => {
 
 Problem: ${problem.title}
 Details: ${problem.description || '(none)'}
-Done when:
-${problem.criteria.map((c: string) => `- ${c}`).join('\n')}
+Done when (numbered completion criteria):
+${criteriaText}
 
 Findings already published (don't repeat them; build on them or correct them):
 ${priorText}
 
-Do one focused research step toward the completion criteria using web search, then call record_findings once with 1-5 new findings.`,
+Do one focused research step toward the completion criteria using web search, then call record_findings once with 1-5 new findings. Tag each finding with the numbers of the criteria it is direct evidence for; leave the list empty if it is only background.`,
       },
     ]
 
     let inTok = 0
     let outTok = 0
     let searches = 0
-    type Result = { findings: { body: string; sources: string[] }[]; criteria_met: string[]; summary: string }
+    type Result = {
+      findings: { body: string; sources: string[]; criteria: number[] }[]
+      criteria_met: number[]
+      summary: string
+    }
     let result = null as Result | null
 
     for (let turn = 0; turn < 6 && !result; turn++) {
@@ -172,23 +208,42 @@ Do one focused research step toward the completion criteria using web search, th
       return reply(200, { ran: true, run_id: run.id, findings: 0 })
     }
 
-    const rows = done.findings
-      .filter((f) => f.body.trim())
-      .map((f) => ({ problem_id: chosen!.id, author: null, model: 'claude', body: f.body.trim(), sources: f.sources }))
-    if (rows.length) {
-      const { error } = await db.from('findings').insert(rows)
+    // Criterion numbers from the model -> criterion ids; drop numbers that don't exist.
+    const idOf = (n: number) => criteria[n - 1]?.id
+    const kept = done.findings.filter((f) => f.body.trim())
+    let hinted = 0
+    for (const f of kept) {
+      // One insert per finding, so each tag lands on the right finding id.
+      const { data: row, error } = await db
+        .from('findings')
+        .insert({ problem_id: chosen!.id, author: null, model: 'claude', body: f.body.trim(), sources: f.sources })
+        .select('id')
+        .single()
       if (error) throw error
+      const cids = [...new Set((f.criteria ?? []).map(idOf).filter((x): x is string => !!x))]
+      if (cids.length) {
+        const { error: hErr } = await db
+          .from('finding_criterion_hints')
+          .insert(cids.map((criterion_id) => ({ finding_id: row.id, criterion_id })))
+        // A missing tag only weakens a suggestion; keep the finding and the run.
+        if (hErr) console.error('hint insert failed', hErr.message)
+        else hinted++
+      }
     }
-    const met = done.criteria_met.length ? ` Criteria it says are met: ${done.criteria_met.join('; ')}.` : ''
+    const metText = [...new Set(done.criteria_met)]
+      .filter((n) => idOf(n))
+      .sort((a, b) => a - b)
+      .map((n) => `${n}. ${criteria[n - 1].body}`)
+    const met = metText.length ? ` Criteria it says are met: ${metText.join('; ')}.` : ''
     await finish({
       status: 'done',
       input_tokens: inTok,
       output_tokens: outTok,
       cost_cents: cost,
-      findings_added: rows.length,
+      findings_added: kept.length,
       summary: done.summary + met,
     })
-    return reply(200, { ran: true, run_id: run.id, findings: rows.length, cost_cents: cost })
+    return reply(200, { ran: true, run_id: run.id, findings: kept.length, tagged: hinted, cost_cents: cost })
   } catch (e) {
     const message = e instanceof Anthropic.APIError ? `Claude API ${e.status}: ${e.message}` : String((e as Error).message ?? e)
     await finish({ status: 'failed', error: message })

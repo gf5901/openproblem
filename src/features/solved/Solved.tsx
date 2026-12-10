@@ -38,6 +38,7 @@ export function SolvedSection({ problem, onSolved }: { problem: Problem; onSolve
   const toast = useToast()
   const [criteria, setCriteria] = useState<Criterion[] | null>(null)
   const [links, setLinks] = useState<CriterionLink[]>([])
+  const [hints, setHints] = useState<CriterionLink[]>([])
   const [findings, setFindings] = useState<Scored[]>([])
   const [proposals, setProposals] = useState<Proposal[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -61,15 +62,13 @@ export function SolvedSection({ problem, onSolved }: { problem: Problem; onSolve
     const crit = (c.data ?? []) as Criterion[]
     const found = (f.data ?? []) as Pick<Finding, 'id' | 'body' | 'model'>[]
     const ids = found.map((x) => x.id)
-    const [l, v] = await Promise.all([
+    const critIds = crit.map((x) => x.id)
+    const [l, h, v] = await Promise.all([
       crit.length
-        ? supabase
-            .from('finding_criteria')
-            .select('finding_id,criterion_id')
-            .in(
-              'criterion_id',
-              crit.map((x) => x.id),
-            )
+        ? supabase.from('finding_criteria').select('finding_id,criterion_id').in('criterion_id', critIds)
+        : Promise.resolve({ data: [], error: null }),
+      crit.length
+        ? supabase.from('finding_criterion_hints').select('finding_id,criterion_id').in('criterion_id', critIds)
         : Promise.resolve({ data: [], error: null }),
       ids.length
         ? supabase.from('verifications').select('finding_id,verdict').in('finding_id', ids)
@@ -80,6 +79,8 @@ export function SolvedSection({ problem, onSolved }: { problem: Problem; onSolve
     const verdicts = (v.data ?? []) as Pick<Verification, 'finding_id' | 'verdict'>[]
     setCriteria(crit)
     setLinks((l.data ?? []) as CriterionLink[])
+    // Hints only preselect evidence: if they fail to load, propose still works without them.
+    setHints(h.error ? [] : ((h.data ?? []) as CriterionLink[]))
     setFindings(
       found.map((x) => {
         const these = verdicts.filter((y) => y.finding_id === x.id)
@@ -101,6 +102,7 @@ export function SolvedSection({ problem, onSolved }: { problem: Problem; onSolve
       .channel(`solved-${problem.id}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'verifications' }, reload)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'finding_criteria' }, reload)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'finding_criterion_hints' }, reload)
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'findings', filter: `problem_id=eq.${problem.id}` },
@@ -237,6 +239,7 @@ export function SolvedSection({ problem, onSolved }: { problem: Problem; onSolve
           criteria={criteria}
           verified={verified}
           linked={(c) => evidenceFor(c).map((f) => f.id)}
+          suggested={(c) => hints.filter((x) => x.criterion_id === c.id).map((x) => x.finding_id)}
           onDone={() => {
             setProposing(false)
             toast({ title: 'Proposed as solved', description: 'The person who posted it will confirm or say not yet.' })
@@ -262,6 +265,8 @@ type ProposeProps = {
   criteria: Criterion[]
   verified: Scored[]
   linked: (c: Criterion) => string[]
+  /** Findings the agent tagged as evidence for this criterion: a hint, never proof. */
+  suggested: (c: Criterion) => string[]
   onDone: () => void
 }
 
@@ -272,7 +277,7 @@ function ProposeDialog({ open, onClose, ...form }: ProposeProps & { open: boolea
       onClose={onClose}
       size="md"
       title="Propose solved"
-      description="For each criterion, the most-verified finding is chosen. Change it if another fits better. The person who posted the problem confirms."
+      description="For each criterion, a verified finding is chosen: the one the agent tagged for it, or else the most-verified. Change it if another fits better. The person who posted the problem confirms."
     >
       <ProposeForm {...form} onCancel={onClose} />
     </Dialog>
@@ -280,12 +285,30 @@ function ProposeDialog({ open, onClose, ...form }: ProposeProps & { open: boolea
 }
 
 /** Pick verified findings as evidence for each criterion. Mounts fresh each time the dialog opens. */
-function ProposeForm({ problemId, criteria, verified, linked, onDone, onCancel }: ProposeProps & { onCancel: () => void }) {
+function ProposeForm({
+  problemId,
+  criteria,
+  verified,
+  linked,
+  suggested,
+  onDone,
+  onCancel,
+}: ProposeProps & { onCancel: () => void }) {
+  // Per criterion: findings the agent tagged for it first, then the rest (each group most-verified first).
+  const [options] = useState(() =>
+    Object.fromEntries(
+      criteria.map((c) => {
+        const tagged = new Set(suggested(c))
+        const list = [...verified].sort((a, b) => Number(tagged.has(b.id)) - Number(tagged.has(a.id)))
+        return [c.id, { tagged, list }]
+      }),
+    ),
+  )
   const [picked, setPicked] = useState<Record<string, string[]>>(() =>
     Object.fromEntries(
       criteria.map((c) => {
         const prior = linked(c)
-        return [c.id, prior.length ? prior : verified.slice(0, 1).map((f) => f.id)]
+        return [c.id, prior.length ? prior : options[c.id].list.slice(0, 1).map((f) => f.id)]
       }),
     ),
   )
@@ -318,7 +341,7 @@ function ProposeForm({ problemId, criteria, verified, linked, onDone, onCancel }
           <legend>
             {i + 1}. {c.body}
           </legend>
-          {verified.map((f) => (
+          {options[c.id].list.map((f) => (
             <label key={f.id} className="propose-option">
               <input
                 type="checkbox"
@@ -327,6 +350,7 @@ function ProposeForm({ problemId, criteria, verified, linked, onDone, onCancel }
               />
               <span>
                 {excerpt(f.body, 140)} <span className="evidence-count">{f.ok} verified</span>
+                {options[c.id].tagged.has(f.id) && <span className="evidence-count"> · agent tagged it for this</span>}
               </span>
             </label>
           ))}
