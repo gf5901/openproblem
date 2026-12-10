@@ -141,22 +141,7 @@
   font-weight: 500;
 }
 
-/* --- Inline Auth Form --- */
-.signin {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.signin input {
-  height: 34px;
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-pill);
-  font-size: var(--text-ui);
-  width: 210px;
-}
-
+/* --- Sign-in dialog --- */
 .signin-providers {
   display: grid;
   gap: var(--space-2);
@@ -168,12 +153,6 @@
   font-size: var(--text-meta);
   color: var(--text-muted);
   text-align: center;
-}
-
-.signin-note {
-  font-size: var(--text-meta);
-  font-weight: 600;
-  color: var(--accent-cool);
 }
 
 /* --- Status & Model Pills --- */
@@ -1396,10 +1375,6 @@ a.pill--topic:hover {
 
   .index-tools .ui-segmented__option {
     flex: 1;
-  }
-
-  .signin input {
-    width: 170px;
   }
 }
 
