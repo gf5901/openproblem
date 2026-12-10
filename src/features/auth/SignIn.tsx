@@ -56,6 +56,7 @@ function SignInDialog({ open, reason, onClose }: { open: boolean; reason?: strin
 
   async function send(e: FormEvent) {
     e.preventDefault()
+    if (busy) return // one request at a time: a second one fails on the same new account
     setBusy(true)
     setError(null)
     const { error } = await supabase.auth.signInWithOtp({
@@ -63,7 +64,10 @@ function SignInDialog({ open, reason, onClose }: { open: boolean; reason?: strin
       options: { emailRedirectTo: location.origin + location.pathname },
     })
     setBusy(false)
-    if (error) return setError(error.message)
+    if (error) {
+      console.error('sign-in link', error.message)
+      return setError("Couldn't send the link. Wait a minute and try again.")
+    }
     setSentTo(email)
   }
 
