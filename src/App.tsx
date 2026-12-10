@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { LogoMark, ToastProvider } from './components'
 import { AuthButton, SignInProvider } from './features/auth/SignIn'
 import { Showcase } from './features/dev/Showcase'
+import { Privacy } from './features/legal/Privacy'
 import { useRoute } from './lib/route'
 import { ProblemDetail } from './features/problems/ProblemDetail'
 import { ProblemList } from './features/problems/ProblemList'
@@ -67,6 +68,8 @@ export default function App() {
               <Showcase />
             ) : route === '/new' ? (
               <SubmitProblem />
+            ) : route === '/privacy' ? (
+              <Privacy />
             ) : detail ? (
               <ProblemDetail id={detail[1]} />
             ) : (

@@ -171,6 +171,11 @@ function SignInDialog({ open, reason, onClose }: { open: boolean; reason?: strin
           </Button>
         </div>
       </form>
+      <p className="signin-or">
+        <a href="#/privacy" onClick={close}>
+          Privacy
+        </a>
+      </p>
     </Dialog>
   )
 }
