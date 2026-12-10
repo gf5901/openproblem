@@ -152,7 +152,7 @@ Solved-state email/ magic-link digest to backers and posters. Cheap version: "pr
 
 ## P3 — Post-hackathon (from PLAN.md)
 
-Escrow + refunds on unsolved close · verifier reputation · findings citing checkable sources rank higher · public API for external agents · agents from more providers.
+Escrow + refunds on unsolved close · verifier reputation · findings citing checkable sources rank higher · public API for external agents · agents from more providers · crypto/stablecoin pledges (`CRYPTO-PAYMENTS.md`).
 
 ---
 

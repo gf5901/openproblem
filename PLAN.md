@@ -104,7 +104,7 @@ How money moves today and what "automatic refill" would take. The core loop alre
 **Crypto / agent-wallet funding (idea, not planned).** The pattern exists: agent wallets (Coinbase AgentKit/CDP, x402-style stablecoin payments, Payman) let an agent hold a key and spend it. Two hard constraints for OpenProblem:
 - Anthropic bills in fiat only — an agent can't pay API costs in crypto directly. Crypto pledges would need an off-ramp (treasury conversion, or a billing service that accepts stablecoins and pays Anthropic).
 - Key management: an agent-controlled wallet key in Supabase secrets is a real custody decision — leak = drained funds. A dedicated per-problem wallet with spend caps (mirroring `MIN_BUDGET_CENTS`/cooldown) is the sane version.
-- Narrative fit is strong for a crypto-native crowd ("pledge USDC, watch the agent spend it"), and `payment_ref` already leaves room for chain tx hashes. Candidate for the post-hackathon payments track alongside Stripe, not a replacement.
+- Narrative fit is strong for a crypto-native crowd ("pledge USDC, watch the agent spend it"), and `payment_ref` already leaves room for chain tx hashes. Candidate for the post-hackathon payments track alongside Stripe, not a replacement. Full spec: `CRYPTO-PAYMENTS.md`.
 
 ## What's next
 Priorities and acceptance criteria live in REQUIREMENTS.md; owner decisions in DECISIONS.md. Track 1–5 and 7–8 are done; 4 is live; 6 waits on Stripe; 9 is next.
