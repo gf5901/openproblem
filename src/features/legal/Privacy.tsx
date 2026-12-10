@@ -1,7 +1,7 @@
 import { PageHeader, SectionHeader, Stack } from '../../components'
 
 // Contact address shown on this page and on Google's sign-in screen.
-const CONTACT = 'CONTACT_EMAIL_TO_CONFIRM'
+const CONTACT = 'greg@principlezerolabs.com'
 const UPDATED = '10 December 2026'
 
 /** Privacy policy at #/privacy. Plain words; keep it in step with what the app actually stores. */
