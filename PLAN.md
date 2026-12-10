@@ -63,6 +63,24 @@ Owns `supabase/functions/run-agent/`.
 - README: what it is, the live link, which Supabase features it uses.
 - **Submit on the Builder Day page by 19:55**, as soon as Track 1 works. Don't wait for the rest.
 
+### Track 7: Budget ledger (done, applied)
+`supabase/ledger.sql`: pledges gain `status` (recorded, paid, refunded) and `payment_ref`, which only the server sets. `agent_runs` records each run's model, the pool it charged, tokens and cost. The `problem_budget` view gives funded (paid), pledged and spent per problem and pool. A run charges its own model's pool first, then "any". Types in `src/lib/types.ts` (`AgentRun`, `BudgetRow`).
+
+### Track 4: Agent runner (in progress)
+Owns `supabase/functions/run-agent/`. Claude only for now, with web search. Charges the ledger, refuses when the budget is spent, at most one run per problem every few minutes. Supabase Cron calls it on a schedule, so it keeps going until the money runs out. Until payments exist, `ALLOW_UNPAID=true` lets recorded pledges count as budget.
+
+### Track 6: Payments (open)
+Owns `supabase/functions/checkout/`, `supabase/functions/stripe-webhook/` and `src/features/payments/`.
+- Stripe Checkout per pledge: the browser calls `checkout` with the problem, amount and model. The function inserts the pledge as `recorded` with the service role and returns the Checkout URL.
+- `stripe-webhook` checks the Stripe signature and sets `status = 'paid'` and `payment_ref`.
+- Test mode first, tested on a local copy with Stripe's published test cards. The owner creates the Stripe account and pastes keys into Supabase secrets.
+- Then switch `ALLOW_UNPAID` off so only paid money runs agents.
+
+### Track 8: Public spend and runs (open)
+Owns `src/features/runs/`. Can start now: the tables exist.
+- `RunsPanel({problemId})` on the problem page: budget per pool (funded or pledged, spent, remaining) from `problem_budget`, and a live list of `agent_runs` (model, status, cost, findings added, summary, error).
+- Realtime on `agent_runs`. Add it to `ProblemDetail` between funding and findings (one line in Track 1's file).
+
 ## Order if time is short
 Track 5 deploy → Track 1 → submit → Track 2 → Track 3 → Track 4.
 
