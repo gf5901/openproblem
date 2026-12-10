@@ -71,15 +71,15 @@ See Track 4 below (live).
 - Tested 2026-12-10: a manual run and the next scheduled run each published 4 sourced findings, at $0.25 and $0.41.
 - The function URL is public, so anyone can call it. That's safe because it only spends paid budget and waits out its cooldown.
 
-### Track 6: Payments (deployed in Stripe test mode; on the `payments` branch until a test payment passes)
+### Track 6: Payments (live in Stripe test mode)
 Owns `supabase/functions/checkout/`, `supabase/functions/stripe-webhook/`, `supabase/payments.sql` and `src/features/payments/`.
 - The pledge form calls `checkout` with the problem, amount ($1 to $10,000) and model. The function checks the signed-in user, inserts the pledge as `recorded` with the service role, and returns a Stripe Checkout URL. Stripe sends the browser back to `#/p/<id>`. Return addresses are limited to the live site and localhost.
 - `stripe-webhook` checks the Stripe signature. `checkout.session.completed` sets `status = 'paid'` and `payment_ref` (the payment intent), after checking the amount. `checkout.session.expired` (30 minutes) deletes the unpaid pledge. A full `charge.refunded` sets `refunded`.
 - The problem page shows paid and awaiting-payment amounts separately (REQ-3); refunded pledges don't count.
 - Deploy: `npx supabase functions deploy checkout --remote=rurbxwljybceabhdobkv` and `npx supabase functions deploy stripe-webhook --no-verify-jwt --remote=rurbxwljybceabhdobkv`.
 - Done 2026-12-10: both functions deployed; `STRIPE_API_KEY` (test key) and `STRIPE_WEBHOOK_SECRET` set; Stripe test webhook `openproblem-pledges` sends the four events above to `https://rurbxwljybceabhdobkv.supabase.co/functions/v1/stripe-webhook`.
-- After the test payment passes, run `supabase/payments.sql` in the SQL editor, which stops free pledges from the browser.
-- Test with card 4242 4242 4242 4242 before switching to a live key. Keep `ALLOW_UNPAID` unset.
+- Tested 2026-12-10: a $1 GPT-pool pledge paid with card 4242 came back `paid` with its `pi_` reference, live in the panel. `supabase/payments.sql` applied the same day: the browser can no longer insert pledges.
+- Going live with real money: swap `STRIPE_API_KEY` for the live key, add a live-mode webhook with its own `STRIPE_WEBHOOK_SECRET`, and activate the Stripe account. Keep `ALLOW_UNPAID` unset. Before then, pledges cascade-delete with their user (schema.sql); paid records should outlive accounts.
 
 ### Track 8: Public spend and runs (done)
 Owns `src/features/runs/`. `RunsPanel` is live on the problem page.
@@ -112,7 +112,7 @@ How money moves today and what "automatic refill" would take. The core loop alre
 - Narrative fit is strong for a crypto-native crowd ("pledge USDC, watch the agent spend it"), and `payment_ref` already leaves room for chain tx hashes. Candidate for the post-hackathon payments track alongside Stripe, not a replacement. Full spec: `CRYPTO-PAYMENTS.md`.
 
 ## What's next
-Priorities and acceptance criteria live in REQUIREMENTS.md; owner decisions in DECISIONS.md. Track 1–5 and 7–8 are done; 4 is live; 6 is in Stripe test mode; 9 is next.
+Priorities and acceptance criteria live in REQUIREMENTS.md; owner decisions in DECISIONS.md. Track 1–5 and 7–8 are done; 4 is live; 6 is live in Stripe test mode; 9 is next.
 
 ## After the hackathon
 - Real payments (Stripe), held in escrow until the criteria are met, with refunds if a problem is closed unsolved.
