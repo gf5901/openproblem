@@ -107,6 +107,19 @@ export function Findings({ problemId }: { problemId: string }) {
     load()
   }
 
+  async function retract(findingId: string) {
+    if (!user) return
+    setError(null)
+    const { error } = await supabase
+      .from('verifications')
+      .delete()
+      .eq('finding_id', findingId)
+      .eq('user_id', user.id)
+    if (error) return setError(error.message)
+    toast({ title: 'Verdict removed', tone: 'info' })
+    load()
+  }
+
   const rows = findings.map((f) => {
     const these = verifs.filter((v) => v.finding_id === f.id)
     const ok = these.filter((v) => v.verdict === 'verified').length
@@ -190,6 +203,11 @@ export function Findings({ problemId }: { problemId: string }) {
                   >
                     Dispute
                   </ToggleButton>
+                  {my && (
+                    <Button variant="plain" className="verdict-undo" onClick={() => retract(f.id)}>
+                      Undo
+                    </Button>
+                  )}
                 </div>
               )}
             </div>

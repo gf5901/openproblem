@@ -1055,6 +1055,22 @@
   border-color: var(--status-disputed);
 }
 
+.verdict-undo {
+  padding: 0 var(--space-1);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.verdict-undo:hover {
+  color: var(--text-primary);
+}
+
 /* --- Submit Problem Form --- */
 .hero {
   margin-bottom: var(--space-6);
