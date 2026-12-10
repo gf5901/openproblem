@@ -24,8 +24,25 @@ The ledger is the differentiator. `problem_budget` (funded/pledged/spent per poo
 - "No budget left" and per-run failure states render as legible text, not silent absence.
 
 **Notes**
-- `src/lib/types.ts` needs `AgentRun` and `BudgetRow` types — PLAN.md claims they exist; they don't yet (contract drift, fix in Track 0 or the owning track).
+- ~~`AgentRun`/`BudgetRow` types missing~~ — fixed in `363366e` (contract drift resolved).
 - Only Claude runs today → gpt/gemini pools show pledged-but-unspendable. UI must label pools honestly ("no agent for this model yet").
+
+**Status (2026-12-10):** shipped in `363366e` — budget table per pool (pledged/paid/spent/left), "No agent for this model yet" labels (E3), live `agent_runs` list with per-run cost and tokens.
+
+**Follow-up spec — Track 0 request (token totals):**
+`problem_budget` sums `cost_cents` but not tokens; `agent_runs` stores `input_tokens`/`output_tokens` per run. To show per-problem token usage, extend the view (or add a sibling view) with token sums:
+
+```sql
+-- add to problem_budget's select, alongside spent_cents:
+coalesce((select sum(r.input_tokens) from public.agent_runs r
+          where r.problem_id = pools.problem_id and r.pool = pools.pool), 0)::bigint as input_tokens,
+coalesce((select sum(r.output_tokens) from public.agent_runs r
+          where r.problem_id = pools.problem_id and r.pool = pools.pool), 0)::bigint as output_tokens
+```
+
+Then `BudgetRow` gains the two fields and RunsPanel can show "X tokens" per pool and a problem total. Cheap, read-only, no RLS change.
+
+**Follow-up spec — RunsPanel owner:** surface **cost per finding** (`sum(cost_cents where status='done') / sum(findings_added)`) — "$0.42 per published finding" is the pitch in one stat. Derivable client-side from data already loaded; no schema change needed.
 
 ### REQ-2 · Solved state
 
