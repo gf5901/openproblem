@@ -1185,6 +1185,50 @@ a.pill--topic:hover {
   color: var(--text-primary);
 }
 
+/* --- Loading placeholders (<Skeleton>) ---
+   A soft grey shape where content will be. It sits inside the element the
+   content will fill, so the line keeps its height and nothing moves when the
+   content arrives. It pulses slowly; with reduced motion it stays still. */
+.skeleton {
+  display: inline-block;
+  width: 100%;
+  max-width: 100%;
+  height: 0.7em;
+  border-radius: var(--radius-xs);
+  background: var(--bg-skeleton);
+  animation: skeleton-pulse 1.1s var(--ease-in-out) infinite alternate;
+}
+
+.skeleton--pill {
+  border-radius: var(--radius-pill);
+  vertical-align: middle;
+}
+
+.skeleton--block {
+  display: block;
+  border-radius: var(--radius-sm);
+}
+
+/* Placeholder cards stand still: no hover lift, no entrance. */
+.problem-card--skeleton {
+  pointer-events: none;
+}
+
+.finding-card--skeleton,
+.runs-list--skeleton .run-item {
+  animation: none;
+}
+
+.pledge-form > .skeleton--pill {
+  grid-column: 1 / -1;
+}
+
+/* A title normally hugs its text. While it loads it fills the row, so its
+   placeholder lines can be sized as a share of it. */
+.detail-title-row h1:has(> .skeleton) {
+  justify-self: stretch;
+}
+
 /* --- Submit Problem Form --- */
 .hero {
   margin-bottom: var(--space-6);

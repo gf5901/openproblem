@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useUser } from '../../lib/auth'
 import { supabase } from '../../lib/supabase'
 import type { Criterion, Problem } from '../../lib/types'
-import { Button, Dialog, ErrorMessage, Field, Loading, MoneyInput, useToast } from '../../components'
+import { Button, Dialog, ErrorMessage, Field, Loading, MoneyInput, Skeleton, useToast } from '../../components'
 import { TopicSelect } from './TopicSelect'
 
 // REQ-6, edit. Saving goes through edit_problem() (supabase/edit.sql, with the
@@ -121,7 +121,22 @@ function EditForm({ problem, onCancel, onDone }: { problem: Problem; onCancel: (
           Rewording or removing a criterion drops the evidence cited for it.
         </span>
         {rows === null ? (
-          !error && <Loading>Loading criteria…</Loading>
+          // As many rows as the problem has criteria, so the dialog doesn't grow when they load.
+          !error && (
+            <>
+              <Loading quiet>Loading criteria…</Loading>
+              <ol className="edit-criteria-list" aria-hidden="true">
+                {problem.criteria.map((_, i) => (
+                  <li key={i} className="edit-criterion">
+                    <Skeleton shape="block" height={47} />
+                  </li>
+                ))}
+              </ol>
+              <div aria-hidden="true">
+                <Skeleton shape="pill" width={128} height={34} />
+              </div>
+            </>
+          )
         ) : (
           <>
             <ol className="edit-criteria-list">

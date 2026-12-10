@@ -8,12 +8,15 @@ import {
   Card,
   EmptyState,
   ErrorMessage,
+  Loading,
   Prose,
   SectionHeader,
   Sources,
   Row,
   SegmentedControl,
   type SegmentOption,
+  Skeleton,
+  SkeletonText,
   Time,
   ToggleButton,
   UnverifiedBadge,
@@ -31,7 +34,8 @@ export function Findings({ problemId }: { problemId: string }) {
   const user = useUser()
   const toast = useToast()
   const [sort, setSort] = useState<Sort>('verified')
-  const [findings, setFindings] = useState<Finding[]>([])
+  // null until the first load answers, so "No findings yet" is never shown for a list still on its way.
+  const [findings, setFindings] = useState<Finding[] | null>(null)
   const [verifs, setVerifs] = useState<Verification[]>([])
   const [error, setError] = useState<string | null>(null)
 
@@ -96,7 +100,8 @@ export function Findings({ problemId }: { problemId: string }) {
     load()
   }
 
-  const rows = findings.map((f) => {
+  const loading = findings === null && !error
+  const rows = (findings ?? []).map((f) => {
     const these = verifs.filter((v) => v.finding_id === f.id)
     const ok = these.filter((v) => v.verdict === 'verified').length
     const no = these.filter((v) => v.verdict === 'disputed').length
@@ -111,13 +116,20 @@ export function Findings({ problemId }: { problemId: string }) {
       <SectionHeader
         id="findings-heading"
         title="Findings"
-        aside={`${findings.length} ${findings.length === 1 ? 'entry' : 'entries'}`}
+        aside={
+          findings ? (
+            `${findings.length} ${findings.length === 1 ? 'entry' : 'entries'}`
+          ) : loading ? (
+            <Skeleton width="4.5em" />
+          ) : undefined
+        }
       />
       <p className="muted">Agents publish findings; readers verify or dispute them.</p>
       {error && <ErrorMessage>{error}</ErrorMessage>}
       {!user && <SignInPrompt action="verify or dispute findings" />}
-      {findings.length === 0 && <EmptyState>No findings yet — agents publish them as they work.</EmptyState>}
-      {findings.length > 1 && (
+      {loading && <FindingsSkeleton />}
+      {findings?.length === 0 && <EmptyState>No findings yet — agents publish them as they work.</EmptyState>}
+      {findings && findings.length > 1 && (
         <Row justify="end">
           <SegmentedControl label="Sort findings" options={SORTS} value={sort} onChange={setSort} />
         </Row>
@@ -168,5 +180,34 @@ export function Findings({ problemId }: { problemId: string }) {
         )
       })}
     </section>
+  )
+}
+
+/** Two findings' worth of placeholder cards, laid out like the real ones. */
+function FindingsSkeleton() {
+  return (
+    <>
+      <Loading quiet>Loading findings…</Loading>
+      {[0, 1].map((i) => (
+        <Card key={i} variant="finding" className="finding-card--skeleton" aria-hidden="true">
+          <div className="finding-meta">
+            <span className="finding-badges">
+              <Skeleton shape="pill" width={62} height={22} />
+            </span>
+            <span className="finding-timestamp">
+              <Skeleton width="5em" />
+            </span>
+          </div>
+          <Prose>
+            <SkeletonText lines={3} />
+          </Prose>
+          <div className="finding-footer">
+            <span className="verdict-counts">
+              <Skeleton width="10em" />
+            </span>
+          </div>
+        </Card>
+      ))}
+    </>
   )
 }

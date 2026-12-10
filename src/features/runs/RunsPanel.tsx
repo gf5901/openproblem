@@ -8,9 +8,12 @@ import {
   EmptyState,
   ErrorMessage,
   Eyebrow,
+  Loading,
   MODEL_LABEL,
   Prose,
   RunStatusBadge,
+  Skeleton,
+  SkeletonText,
   Stat,
   Time,
 } from "../../components";
@@ -193,16 +196,35 @@ export function RunsPanel({ problemId }: { problemId: string }) {
           : "The paid money here is for models that have no agent yet, so nothing can run.";
   }
 
+  // The headline needs both answers: it never shows "$0.00 spent" or "0 runs" before they are in.
+  const loading = (budget === null || runs === null) && !error;
+
   return (
-    <Card variant="panel" as="section" aria-labelledby="runs-heading">
+    <Card
+      variant="panel"
+      as="section"
+      aria-labelledby="runs-heading"
+      aria-busy={loading}
+    >
       <Eyebrow id="runs-heading">Agent spend</Eyebrow>
       <Stat
-        value={usd(total.spent)}
-        label={`spent of ${usd(total.funded)} paid · ${runCount === RUN_LIMIT ? `${RUN_LIMIT}+` : runCount} ${runCount === 1 ? "run" : "runs"}${perFinding !== null ? ` · ${usd(perFinding)} per published finding` : ""}`}
+        value={loading ? <Skeleton width="2.8em" /> : usd(total.spent)}
+        label={
+          loading ? (
+            <Skeleton width="15em" />
+          ) : (
+            `spent of ${usd(total.funded)} paid · ${runCount === RUN_LIMIT ? `${RUN_LIMIT}+` : runCount} ${runCount === 1 ? "run" : "runs"}${perFinding !== null ? ` · ${usd(perFinding)} per published finding` : ""}`
+          )
+        }
       />
 
       {error && <ErrorMessage>Couldn't load agent spend: {error}</ErrorMessage>}
 
+      {budget === null && !error && (
+        <p className="muted" aria-hidden="true">
+          <Skeleton width="70%" />
+        </p>
+      )}
       {budget &&
         (shown.length === 0 ? (
           <p className="muted">
@@ -250,7 +272,7 @@ export function RunsPanel({ problemId }: { problemId: string }) {
       )}
 
       <h3 className="runs-title">Runs</h3>
-      {runs === null && !error && <p className="muted">Loading runs…</p>}
+      {runs === null && !error && <RunsSkeleton />}
       {runs?.length === 0 && (
         <EmptyState>No agent has run on this problem yet.</EmptyState>
       )}
@@ -289,6 +311,36 @@ export function RunsPanel({ problemId }: { problemId: string }) {
         then Any.
       </p>
     </Card>
+  );
+}
+
+/** Two runs' worth of placeholder, laid out like the real list. */
+function RunsSkeleton() {
+  return (
+    <>
+      <Loading quiet>Loading runs…</Loading>
+      <ol className="runs-list runs-list--skeleton" aria-hidden="true">
+        {[0, 1].map((i) => (
+          <li key={i} className="run-item">
+            <div className="finding-meta">
+              <span className="run-badges">
+                <Skeleton shape="pill" width={62} height={22} />
+                <Skeleton shape="pill" width={52} height={22} />
+              </span>
+              <span className="finding-timestamp">
+                <Skeleton width="5em" />
+              </span>
+            </div>
+            <div className="problem-meta">
+              <Skeleton width="62%" />
+            </div>
+            <Prose>
+              <SkeletonText lines={2} />
+            </Prose>
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }
 

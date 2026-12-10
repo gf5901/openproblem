@@ -87,6 +87,7 @@ Eyebrows (`Funding`, `Agent spend`, form kicker) are small Jakarta 700 in `--acc
 - **Done when:** a card; each criterion has a round orange ring that becomes a green check when met.
 - **Findings:** each finding is its own card; sources are teal pill chips; Verify/Dispute are pill toggles that fill green/red when chosen.
 - **Inputs:** 1.5px border, 10px radius, flamingo border plus soft halo on focus.
+- **Loading:** soft grey shapes (`<Skeleton>`, `--bg-skeleton`) sit where the content will be, in the layout it will have, and pulse slowly (they hold still with reduced motion). No spinners. Never show a zero, a count or an empty state for data that hasn't loaded yet, or the signed-out state before it is known who is signed in (`useAuthReady()`).
 - **Callouts** (`.similar`, `.error`): soft tinted rounded boxes, no hard left rules.
 
 ---

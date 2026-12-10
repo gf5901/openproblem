@@ -17,6 +17,8 @@ import {
   type SegmentOption,
   Select,
   type SelectOption,
+  Skeleton,
+  SkeletonCard,
   StatusBadge,
   TopicBadge,
 } from '../../components'
@@ -65,6 +67,54 @@ const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCas
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`
 const setParam = (key: string, value: string) =>
   replaceQuery((params) => (value ? params.set(key, value) : params.delete(key)))
+
+/** The list while it loads: cards laid out like the real ones, so the page doesn't jump when they arrive. */
+function ProblemListSkeleton() {
+  return (
+    <div aria-busy="true">
+      <Loading quiet>Loading problems…</Loading>
+      <CardList>
+        {/* Titles usually run to two lines, so each card holds room for two. */}
+        {[
+          ['94%', '42%'],
+          ['88%', '24%'],
+          ['97%', '58%'],
+        ].map(([first, second]) => (
+          <li key={first}>
+            <SkeletonCard>
+              <div className="ledger-row">
+                <div className="ledger-main">
+                  <span className="problem-card-title">
+                    <Skeleton width={first} />
+                    <Skeleton width={second} />
+                  </span>
+                  <div className="ledger-sub">
+                    <Skeleton shape="pill" width={58} height={22} />
+                    <Skeleton shape="pill" width={96} height={22} />
+                    <span className="ledger-backers">
+                      <Skeleton width="8em" />
+                    </span>
+                  </div>
+                </div>
+                <div className="ledger-funding">
+                  <div className="ledger-figures">
+                    <strong>
+                      <Skeleton width="2.6em" />
+                    </strong>
+                    <span>
+                      <Skeleton width="4.5em" />
+                    </span>
+                  </div>
+                  <Skeleton shape="pill" height={8} />
+                </div>
+              </div>
+            </SkeletonCard>
+          </li>
+        ))}
+      </CardList>
+    </div>
+  )
+}
 
 export function ProblemList() {
   const [rows, setRows] = useState<Row[] | null>(null)
@@ -177,7 +227,8 @@ export function ProblemList() {
         )}
       </div>
 
-      {all.length > 0 && (
+      {/* Shown while the list loads too, so the cards don't drop when it arrives. Hidden only when there is nothing to filter. */}
+      {(rows ? all.length > 0 : !error) && (
         <div className="index-tools">
           <SearchInput label="Search problems" placeholder="Search problems" value={text} onChange={setText} />
           <SegmentedControl
@@ -193,13 +244,22 @@ export function ProblemList() {
             value={sort}
             onChange={(v) => setParam('sort', v === 'newest' ? '' : v)}
           />
-          {topics.length > 1 && (
-            <ChipGroup
-              label="Topic"
-              options={topicOptions}
-              value={topic}
-              onChange={(v) => setParam('topic', v === 'all' ? '' : v)}
-            />
+          {!rows ? (
+            // Which topics to offer isn't known until the list is in.
+            <div className="ui-chips" aria-hidden="true">
+              {[98, 124, 86, 108].map((width) => (
+                <Skeleton key={width} shape="pill" width={width} height={32} />
+              ))}
+            </div>
+          ) : (
+            topics.length > 1 && (
+              <ChipGroup
+                label="Topic"
+                options={topicOptions}
+                value={topic}
+                onChange={(v) => setParam('topic', v === 'all' ? '' : v)}
+              />
+            )
           )}
         </div>
       )}
@@ -209,7 +269,7 @@ export function ProblemList() {
         {error ? (
           <ErrorMessage>Couldn't load problems: {error}</ErrorMessage>
         ) : !rows ? (
-          <Loading>Loading problems…</Loading>
+          <ProblemListSkeleton />
         ) : rows.length === 0 ? (
           <EmptyState>
             No problems yet. <a href="#/new">Post the first one.</a>

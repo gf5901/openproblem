@@ -1,6 +1,6 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
-import { Button, Dialog, ErrorMessage, Field, Menu, useToast } from '../../components'
-import { useUser } from '../../lib/auth'
+import { Button, Dialog, ErrorMessage, Field, Menu, Skeleton, useToast } from '../../components'
+import { useAuthReady, useUser } from '../../lib/auth'
 import { supabase } from '../../lib/supabase'
 import { SignInContext, useSignIn } from './signin-context'
 
@@ -183,8 +183,11 @@ function SignInDialog({ open, reason, onClose }: { open: boolean; reason?: strin
 /** Header control: opens the sign-in dialog, or an account menu saying who is signed in. */
 export function AuthButton() {
   const user = useUser()
+  const ready = useAuthReady()
   const openSignIn = useSignIn()
   const toast = useToast()
+  // Not known yet: hold the button's place instead of offering sign-in to someone signed in.
+  if (!ready) return <Skeleton shape="pill" width={78} height={34} />
   if (user) {
     const name = user.email?.split('@')[0] ?? 'Account'
     return (
@@ -211,9 +214,19 @@ export function AuthButton() {
   )
 }
 
-/** Inline prompt where an action needs sign-in: text plus a button that opens the dialog. */
+/**
+ * Inline prompt where an action needs sign-in: text plus a button that opens the dialog.
+ * Until it is known whether anyone is signed in, it holds its place with a placeholder.
+ */
 export function SignInPrompt({ action }: { action: string }) {
   const openSignIn = useSignIn()
+  const ready = useAuthReady()
+  if (!ready)
+    return (
+      <p className="muted" aria-hidden="true">
+        <Skeleton shape="pill" width={78} height={34} /> <Skeleton width="9em" />
+      </p>
+    )
   return (
     <p className="muted">
       <Button variant="secondary" size="compact" onClick={() => openSignIn(`Sign in to ${action}.`)}>

@@ -18,6 +18,7 @@ import {
   SegmentedBar,
   Select,
   type SelectOption,
+  Skeleton,
   Stat,
   useToast,
 } from '../../components'
@@ -35,17 +36,21 @@ const MODEL_OPTIONS: SelectOption<PledgeModel>[] = CHOICES.map((m) => ({
 
 export function FundingPanel({
   problemId,
-  status = 'open',
+  status,
   solvedAt = null,
 }: {
   problemId: string
-  status?: Problem['status']
+  /** Leave undefined while the problem itself is loading: the pledge form waits for it. */
+  status: Problem['status'] | undefined
   solvedAt?: string | null
 }) {
   const user = useUser()
   const toast = useToast()
   const [goal, setGoal] = useState<number | null>(null)
   const [pledges, setPledges] = useState<Pledge[]>([])
+  // The goal and the pledges, until each has answered. The figures wait for
+  // both, so the panel never shows "$0 pledged" for money it hasn't counted yet.
+  const [awaiting, setAwaiting] = useState(2)
   const [budget, setBudget] = useState<BudgetRow[]>([])
   const [error, setError] = useState<string | null>(null)
   const [amount, setAmount] = useState('')
@@ -70,6 +75,7 @@ export function FundingPanel({
     let live = true
     hydrated.current = false
     setPledges([])
+    setAwaiting(2)
     supabase
       .from('problems')
       .select('goal_cents')
@@ -77,6 +83,7 @@ export function FundingPanel({
       .single()
       .then(({ data, error }) => {
         if (!live) return
+        setAwaiting((n) => n - 1)
         if (error) setError(error.message)
         else setGoal(data.goal_cents)
       })
@@ -95,6 +102,7 @@ export function FundingPanel({
       .eq('problem_id', problemId)
       .then(({ data, error }) => {
         if (!live) return
+        setAwaiting((n) => n - 1)
         if (error) setError(error.message)
         else {
           hydrated.current = true
@@ -181,14 +189,22 @@ export function FundingPanel({
     if (failed) setError(`Checkout didn't start: ${failed}`)
   }
 
+  const loading = awaiting > 0
+  const money = (cents: number) => (loading ? <Skeleton width="2.4em" /> : dollars(cents))
 
   return (
-    <Card variant="panel" as="section" aria-labelledby="funding-heading">
+    <Card variant="panel" as="section" aria-labelledby="funding-heading" aria-busy={loading}>
       <Eyebrow id="funding-heading">Funding</Eyebrow>
       <Stat
-        value={dollars(raised)}
+        value={money(raised)}
         pulse={pulseKey}
-        label={`${goal !== null ? `pledged of ${dollars(goal)}` : 'pledged'} · ${backers} ${backers === 1 ? 'backer' : 'backers'}`}
+        label={
+          loading ? (
+            <Skeleton width="12em" />
+          ) : (
+            `${goal !== null ? `pledged of ${dollars(goal)}` : 'pledged'} · ${backers} ${backers === 1 ? 'backer' : 'backers'}`
+          )
+        }
       />
       <SegmentedBar
         label="Funding pledged toward the goal"
@@ -206,18 +222,31 @@ export function FundingPanel({
           key: m,
           label: MODEL_LABEL[m],
           color: modelColor(m),
-          value: dollars(cents),
+          value: money(cents),
         }))}
       />
       <Breakdown
         label="Pledged by payment status"
         rows={[
-          { key: 'paid', label: 'Paid', value: dollars(paid) },
-          { key: 'recorded', label: 'Awaiting payment', value: dollars(unpaid) },
+          { key: 'paid', label: 'Paid', value: money(paid) },
+          { key: 'recorded', label: 'Awaiting payment', value: money(unpaid) },
           ...(refunded > 0 ? [{ key: 'refunded', label: 'Refunded', value: dollars(refunded) }] : []),
         ]}
       />
-      {status === 'solved' ? (
+      {status === undefined ? (
+        // The problem is still loading: hold the place of what comes next, the form or one line.
+        user ? (
+          <div className="pledge-form" aria-hidden="true">
+            <Skeleton shape="block" height={40} />
+            <Skeleton shape="block" height={40} />
+            <Skeleton shape="pill" height={40} />
+          </div>
+        ) : (
+          <p className="funding-resolution" aria-hidden="true">
+            <Skeleton width="80%" />
+          </p>
+        )
+      ) : status === 'solved' ? (
         <p className="funding-resolution" role="status">
           Solved{solvedAt ? ` on ${new Date(solvedAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}` : ''}.
           Pledging is closed and agents have stopped.

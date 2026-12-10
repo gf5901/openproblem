@@ -1,16 +1,31 @@
 import { useEffect, useState } from 'react'
-import { useUser } from '../../lib/auth'
+import { useAuthReady, useUser } from '../../lib/auth'
 import { usePageTitle } from '../../lib/route'
 import { supabase } from '../../lib/supabase'
 import type { Topic } from '../../lib/types'
-import { Button, EmptyState, ErrorMessage, Field, MoneyInput, Notice, PageHeader, useToast } from '../../components'
+import {
+  Button,
+  EmptyState,
+  ErrorMessage,
+  Field,
+  Loading,
+  MoneyInput,
+  Notice,
+  PageHeader,
+  Skeleton,
+  useToast,
+} from '../../components'
 import { SignInPrompt } from '../auth/SignIn'
 import { TopicSelect } from './TopicSelect'
 
 type Similar = { id: string; title: string; score: number }
 
+const TITLE = 'Post a problem'
+const LEDE = 'Say clearly what is unknown and exactly when it counts as solved. You can post up to 5.'
+
 export function SubmitProblem() {
   const user = useUser()
+  const ready = useAuthReady()
   const toast = useToast()
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -31,10 +46,28 @@ export function SubmitProblem() {
     return () => clearTimeout(t)
   }, [title])
 
+  // Not known yet whether anyone is signed in: hold the form's place instead of
+  // flashing "Sign in to post" at someone who already is.
+  if (!ready)
+    return (
+      <div className="form" aria-busy="true">
+        <PageHeader title={TITLE} lede={LEDE} />
+        <Loading quiet>Loading the form…</Loading>
+        {[47, 119, 47, 119, 40].map((height, i) => (
+          <div key={i} className="field" aria-hidden="true">
+            <span className="field-label">
+              <Skeleton width="6em" />
+            </span>
+            <Skeleton shape="block" height={height} />
+          </div>
+        ))}
+      </div>
+    )
+
   if (!user)
     return (
       <section>
-        <PageHeader title="Post a problem" />
+        <PageHeader title={TITLE} />
         <EmptyState>
           <SignInPrompt action="post a problem" />
           <p className="text-muted">You can post up to 5.</p>
@@ -61,10 +94,7 @@ export function SubmitProblem() {
 
   return (
     <form onSubmit={submit} className="form">
-      <PageHeader
-        title="Post a problem"
-        lede="Say clearly what is unknown and exactly when it counts as solved. You can post up to 5."
-      />
+      <PageHeader title={TITLE} lede={LEDE} />
       <Field label="Problem">
         <input
           value={title}

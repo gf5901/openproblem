@@ -36,10 +36,13 @@ export function EmptyState({ children }: { children: ReactNode }) {
   return <div className="empty-state">{children}</div>
 }
 
-/** Loading text, announced politely. */
-export function Loading({ children = 'Loading…' }: { children?: ReactNode }) {
+/**
+ * Loading text, announced politely. With `quiet` only screen readers get it:
+ * use that beside <Skeleton>s, which show the loading to everyone else.
+ */
+export function Loading({ children = 'Loading…', quiet = false }: { children?: ReactNode; quiet?: boolean }) {
   return (
-    <p className="muted" role="status">
+    <p className={quiet ? 'ui-sr-only' : 'muted'} role="status">
       {children}
     </p>
   )

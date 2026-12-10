@@ -94,9 +94,10 @@ export function Breakdown({ rows, label }: { rows: BreakdownRow[]; label?: strin
 /**
  * Headline figure with a label beside it. Bump `pulse` (a counter) when the
  * value changes live, for example on a Realtime pledge, to flash it briefly.
- * Leave it at 0 for the first load so nothing flashes then.
+ * Leave it at 0 for the first load so nothing flashes then. While the figure
+ * loads, pass a <Skeleton> as the value (and the label) instead of a zero.
  */
-export function Stat({ value, label, pulse = 0 }: { value: string; label?: ReactNode; pulse?: number }) {
+export function Stat({ value, label, pulse = 0 }: { value: ReactNode; label?: ReactNode; pulse?: number }) {
   return (
     <div className="funding-headline">
       <span key={pulse} className={cx('funding-amount', pulse > 0 && 'funding-amount--pulse')}>

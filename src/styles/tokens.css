@@ -11,6 +11,8 @@
   --bg-surface-hover: #281e43;
   --bg-inset: #191230;
   --bg-header: #140e24;
+  /* Loading placeholders: see-through, so it reads on the canvas and on cards. */
+  --bg-skeleton: rgba(255, 228, 246, 0.1);
 
   /* --- Hairlines & Rules --- */
   --border-subtle: rgba(255, 228, 246, 0.08);
@@ -126,6 +128,7 @@
   --bg-surface-hover: #f3effa;
   --bg-inset: #f2eff8;
   --bg-header: #f7f5fb;
+  --bg-skeleton: rgba(38, 20, 80, 0.1);
 
   --border-subtle: rgba(38, 20, 80, 0.09);
   --border-default: rgba(38, 20, 80, 0.17);

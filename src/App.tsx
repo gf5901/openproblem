@@ -77,7 +77,8 @@ export default function App() {
             ) : route === '/refunds' ? (
               <RefundPolicy />
             ) : detail ? (
-              <ProblemDetail id={detail[1]} />
+              // Keyed, so going from one problem straight to another starts clean instead of showing the last one.
+              <ProblemDetail key={detail[1]} id={detail[1]} />
             ) : (
               <ProblemList />
             )}

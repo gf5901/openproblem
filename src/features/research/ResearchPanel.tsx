@@ -1,7 +1,17 @@
 import { type ReactNode, Fragment, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import type { Model, ResearchNote } from '../../lib/types'
-import { Card, EmptyState, ErrorMessage, Eyebrow, MODEL_LABEL, Time } from '../../components'
+import {
+  Card,
+  EmptyState,
+  ErrorMessage,
+  Eyebrow,
+  Loading,
+  MODEL_LABEL,
+  Skeleton,
+  SkeletonText,
+  Time,
+} from '../../components'
 
 // Links and bold in agent-written markdown; URLs open in a new tab.
 const INLINE = /\*\*([^*]+)\*\*|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|(https?:\/\/[^\s)]+)/g
@@ -146,10 +156,16 @@ export function ResearchPanel({ problemId }: { problemId: string }) {
   }, [problemId])
 
   return (
-    <Card variant="panel" as="section" aria-labelledby="research-heading" id="research">
+    <Card
+      variant="panel"
+      as="section"
+      aria-labelledby="research-heading"
+      id="research"
+      aria-busy={loading && !error}
+    >
       <Eyebrow id="research-heading">Research</Eyebrow>
       {error && <ErrorMessage>Couldn't load the research: {error}</ErrorMessage>}
-      {loading && !error && <p className="muted">Loading research…</p>}
+      {loading && !error && <ResearchSkeleton />}
       {!loading && !error && !note && (
         <EmptyState>No research document yet — the first paid agent run starts it.</EmptyState>
       )}
@@ -167,5 +183,27 @@ export function ResearchPanel({ problemId }: { problemId: string }) {
         </>
       )}
     </Card>
+  )
+}
+
+/** The note's shape while it loads: the revision line, a heading and a paragraph. */
+function ResearchSkeleton() {
+  return (
+    <>
+      <Loading quiet>Loading research…</Loading>
+      <div aria-hidden="true">
+        <div className="problem-meta">
+          <Skeleton width="42%" />
+        </div>
+        <div className="note-body">
+          <h3 className="note-heading">
+            <Skeleton width="36%" />
+          </h3>
+          <p>
+            <SkeletonText lines={4} />
+          </p>
+        </div>
+      </div>
+    </>
   )
 }

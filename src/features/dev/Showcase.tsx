@@ -29,6 +29,9 @@ import {
   SegmentedControl,
   Select,
   type SelectOption,
+  Skeleton,
+  SkeletonCard,
+  SkeletonText,
   Sources,
   Stack,
   Stat,
@@ -163,6 +166,26 @@ export function Showcase() {
         <Button size="compact" onClick={() => setPulse((n) => n + 1)}>
           Simulate live pledge
         </Button>
+      </Card>
+
+      <Card variant="panel" as="section">
+        <Eyebrow>Loading</Eyebrow>
+        <Stack>
+          <Stat value={<Skeleton width="2.4em" />} label={<Skeleton width="12em" />} />
+          <Row>
+            <Skeleton shape="pill" width={58} height={22} />
+            <Skeleton shape="pill" width={78} height={34} />
+          </Row>
+          <p>
+            <SkeletonText lines={3} />
+          </p>
+          <Skeleton shape="block" height={47} />
+          <SkeletonCard>
+            <span className="problem-card-title">
+              <Skeleton width="60%" />
+            </span>
+          </SkeletonCard>
+        </Stack>
       </Card>
 
       <Card variant="box" as="section">

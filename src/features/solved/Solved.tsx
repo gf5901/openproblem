@@ -12,6 +12,7 @@ import {
   Field,
   Notice,
   Row,
+  Skeleton,
   useToast,
 } from '../../components'
 import { SignInPrompt } from '../auth/SignIn'
@@ -192,7 +193,14 @@ export function SolvedSection({ problem, onSolved }: { problem: Problem; onSolve
         <h3 id="criteria-title">Done when</h3>
         {error && <ErrorMessage>{error}</ErrorMessage>}
         {criteria === null ? (
-          <Checklist items={problem.criteria} />
+          // The wording is already known; the evidence under each line is what's loading.
+          <Checklist
+            items={
+              error
+                ? problem.criteria
+                : problem.criteria.map((text, i) => ({ key: String(i), text, detail: <Skeleton width="11em" /> }))
+            }
+          />
         ) : (
           <Checklist
             items={(criteria ?? []).map((c) => {
@@ -223,6 +231,13 @@ export function SolvedSection({ problem, onSolved }: { problem: Problem; onSolve
               }
             })}
           />
+        )}
+        {isOpen && criteria === null && !error && problem.criteria.length > 0 && (
+          <div className="criteria-actions" aria-hidden="true">
+            <p className="muted">
+              <Skeleton width="14em" />
+            </p>
+          </div>
         )}
         {isOpen && !pending && criteria && criteria.length > 0 && (
           <div className="criteria-actions">
