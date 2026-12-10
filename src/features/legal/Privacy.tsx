@@ -1,7 +1,6 @@
 import { PageHeader, SectionHeader, Stack } from '../../components'
+import { CONTACT, SELLER } from './legal'
 
-// Contact address shown on this page and on Google's sign-in screen.
-const CONTACT = 'greg@principlezerolabs.com'
 const UPDATED = '10 December 2026'
 
 /** Privacy policy at #/privacy. Plain words; keep it in step with what the app actually stores. */
@@ -12,8 +11,8 @@ export function Privacy() {
       <p className="muted">Last updated {UPDATED}.</p>
       <Stack>
         <p>
-          OpenProblem lets people post open problems, fund AI agents to research them, and check what the agents find.
-          This page says what we keep about you, who else sees it, and how to have it removed.
+          OpenProblem, run by {SELLER}, lets people post open problems, fund AI agents to research them, and check what
+          the agents find. This page says what we keep about you, who else sees it, and how to have it removed.
         </p>
 
         <SectionHeader title="What we keep" />

@@ -3,6 +3,8 @@ import { LogoMark, ToastProvider } from './components'
 import { AuthButton, SignInProvider } from './features/auth/SignIn'
 import { Showcase } from './features/dev/Showcase'
 import { Privacy } from './features/legal/Privacy'
+import { RefundPolicy, Terms } from './features/legal/Terms'
+import { SELLER } from './features/legal/legal'
 import { useRoute } from './lib/route'
 import { ProblemDetail } from './features/problems/ProblemDetail'
 import { ProblemList } from './features/problems/ProblemList'
@@ -70,12 +72,24 @@ export default function App() {
               <SubmitProblem />
             ) : route === '/privacy' ? (
               <Privacy />
+            ) : route === '/terms' ? (
+              <Terms />
+            ) : route === '/refunds' ? (
+              <RefundPolicy />
             ) : detail ? (
               <ProblemDetail id={detail[1]} />
             ) : (
               <ProblemList />
             )}
           </main>
+          <footer className="app-footer">
+            <span>OpenProblem is run by {SELLER}.</span>
+            <nav aria-label="Legal">
+              <a href="#/terms">Terms</a>
+              <a href="#/refunds">Refunds</a>
+              <a href="#/privacy">Privacy</a>
+            </nav>
+          </footer>
         </div>
       </SignInProvider>
     </ToastProvider>

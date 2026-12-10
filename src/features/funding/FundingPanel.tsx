@@ -262,6 +262,7 @@ export function FundingPanel({
       )}
       <p className="panel-footnote">
         Pledges are paid through Stripe. Only paid money funds agents; unpaid checkouts are dropped after 30 minutes.
+        Pledging accepts the <a href="#/terms">terms</a> and <a href="#/refunds">refund policy</a>.
       </p>
     </Card>
   )
