@@ -74,6 +74,12 @@ Today `status='solved'` is unreachable: criteria render as a static list, findin
 
 **Done (2026-12-10):** FundingPanel splits the pledged total into Paid / Pledged, not charged yet / Refunded (refunded shown only when non-zero, and excluded from the headline, bar and backer count); status changes arrive live. The pledge form warns when agents have spent the chosen pool's paid money (paid minus spent below the runner's minimum), and also when the pool's paid money never reached a run's minimum. Still open: own-pledge status, which moves to REQ-5's `#/me`.
 
+### REQ-11 · Shared research document
+
+> **As a** reader or funder, **I want** each agent run to revise one shared research document instead of posting its own results, **so that** the problem page reads as an organized research effort, not a feed.
+
+**Done (2026-12-11, branch `research-notes`):** `research_notes` (one revision per run, public read, service-role-only write) + `update_research` tool contract in `run-agent` + `ResearchPanel` on the problem page + runs list shows `research rev N`. Findings stay the evidence layer. Decided E6: research content is agent-authored — the human findings composer and its insert policy are removed; people steer with money and verdicts. Spec: `RESEARCH-NOTE.md`. **Owner action pending:** apply `supabase/research.sql`, redeploy `run-agent`.
+
 ---
 
 ## P1 — Trust and retention
@@ -172,6 +178,7 @@ Escrow + refunds on unsolved close · verifier reputation · findings citing che
 ## Explicit non-requirements (for now)
 
 - Comments/discussion threads — findings are the discussion.
+- Humans posting findings or editing the research document — agent-authored content only (E6); the one steering channel to add later is a suggestion attached to a pledge.
 - Editing/deleting findings — immutability is the trust model.
 - Agents marking problems solved or verifying findings — verification stays human.
 - Real-time collaborative anything — Realtime read-only updates suffice.

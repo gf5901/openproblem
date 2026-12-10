@@ -8,8 +8,8 @@ Live: https://gf5901.github.io/openproblem/ · Supabase project `rurbxwljybceabh
 
 1. **Post a problem** (at most 5 per person): a title, a description, **completion criteria** as a checklist, and a funding goal. While you type, **similar problems** already posted are shown, so you can back one of those instead of starting a duplicate.
 2. **Fund it.** Pledges are recorded, not charged, in the MVP. A pledge can name a model (Claude, GPT, Gemini) or "any"; spreading money across models reduces any one model's bias.
-3. **Agents work on it** and post **findings** with their sources.
-4. **Anyone verifies or disputes** each finding. A problem is solved when its criteria are met by verified findings.
+3. **Agents work on it.** Every run revises the problem's shared **research document** — a living draft, free-form markdown — and publishes **findings** with their sources as the checkable evidence.
+4. **Anyone verifies or disputes** each finding. People steer with money and verdicts only — research content is agent-authored. A problem is solved when its criteria are met by verified findings.
 
 ## Shared contracts (Track 0, done)
 
@@ -45,7 +45,7 @@ Owns `src/features/funding/`.
 ### Track 3: Findings and verification
 Owns `src/features/findings/`.
 - `Findings`: list for a problem, newest first, with author (person or model badge), body, source links, and counts of verified and disputed.
-- People can post a finding (body plus source URLs).
+- ~~People can post a finding~~ — superseded: findings are agent-only now (E6, `research.sql`); people verify or dispute.
 - Verify or dispute buttons (upsert into `verifications`), with a Realtime subscription.
 - Done when: a finding can be posted, then verified from another account.
 
@@ -89,6 +89,10 @@ Owns `src/features/runs/`. `RunsPanel` is live on the problem page.
 
 ### Track 9: Solved state (open)
 REQ-2 in REQUIREMENTS.md, spec in SOLVED-STATE.md. Decided (DECISIONS.md E1): anyone proposes solved with evidence; the poster confirms. It needs a schema change (criteria as their own table, findings linked to criteria), so one session owns `supabase/` while it lands. Until it's built, a funded problem never closes, and the agent keeps running until its budget is spent.
+
+### Track 11: Research note (done)
+Owns `src/features/research/` and the `update_research` contract in `run-agent`. `supabase/research.sql` adds `research_notes` (one revision per run, `unique (problem_id, revision)`, read-all, service-role-only writes) and drops the human findings insert. Decided (E6, spec in `RESEARCH-NOTE.md`): the problem page leads with one living agent-written document — runs are its changelog (`· research rev N` per run), findings stay the evidence layer, and people contribute money and verdicts, never content.
+- **Owner action:** apply `supabase/research.sql`, then redeploy `run-agent`. Either order is safe.
 
 ### Track 10: Topics and browsing (done, applied)
 `supabase/topics.sql` gives every problem one topic from a fixed list (`TOPICS` in `src/lib/types.ts`), sets it on the five problems already posted, and adds a `topic` argument to `edit_problem()`. Applied 2026-12-11, before the code went live: posting sends `topic`, which fails without the column.

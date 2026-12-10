@@ -10,9 +10,9 @@ Live: https://gf5901.github.io/openproblem/ · Plan: `PLAN.md` · Schema: `supab
 
 ## The one-sentence product
 
-> Let anyone post a well-posed open problem, let anyone fund AI agents to attack it, and publish every finding — and every dollar spent — so the whole thing is checkable. The same problem never gets solved (and paid for) twice.
+> Let anyone post a well-posed open problem, let anyone fund AI agents to attack it, and publish the living research document, every finding, and every dollar spent — so the whole thing is checkable. The same problem never gets solved (and paid for) twice.
 
-The ledger changed the pitch: it's no longer just "crowdfund agents," it's **"watch exactly where every pledged dollar goes."** `agent_runs` records model, pool charged, tokens, cost, findings added — all publicly readable. That transparency is the differentiator and the UX must show it.
+Two moves changed the pitch. The ledger: it's no longer just "crowdfund agents," it's **"watch exactly where every pledged dollar goes."** And the research note (E6): each run now revises one shared document per problem instead of dumping its own results — the page reads as an organized research effort, runs are the changelog, findings are the evidence layer, and people steer with money and verdicts, never content.
 
 ---
 
@@ -60,13 +60,14 @@ The ledger changed the pitch: it's no longer just "crowdfund agents," it's **"wa
 
 ### 4. The agent (Claude, via `run-agent`)
 
-> "When a problem has budget, take one focused research step, publish findings with sources, charge the ledger, and stop when the money's gone."
+> "When a problem has budget, take one focused research step, revise the shared research document, publish findings with sources, charge the ledger, and stop when the money's gone."
 
 | Job | Status today | Gap |
 |---|---|---|
 | Get triggered on funded problems | Done — Supabase Cron + cooldown (3 min/problem) | — |
 | Stay inside budget | Done — refuses under $0.75, charges claude pool then any | — |
-| Publish attributed findings | Done — `model='claude'`, RLS blocks humans from setting model | — |
+| Maintain the shared research document | Done — `update_research` writes a `research_notes` revision per run | — |
+| Publish attributed findings | Done — `model='claude'`, humans can't insert findings at all now | — |
 | Report progress | Done — `agent_runs.summary` incl. claimed `criteria_met` | Claim is stored but invisible until Track 8 |
 | Fail honestly | Done — `status='failed'` + error | Invisible until Track 8 |
 | Cover all pledged models | Missing | Only Claude runs; gpt/gemini pools sit unspent — UI must say so or agents must multiply |
