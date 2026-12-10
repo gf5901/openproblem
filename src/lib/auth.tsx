@@ -21,13 +21,13 @@ export function AuthButton() {
 
   if (user)
     return (
-      <button type="button" onClick={() => supabase.auth.signOut()}>
+      <button type="button" className="btn-secondary btn-compact" onClick={() => supabase.auth.signOut()}>
         Sign out
       </button>
     )
   if (!open)
     return (
-      <button type="button" onClick={() => setOpen(true)}>
+      <button type="button" className="btn-secondary btn-compact" onClick={() => setOpen(true)}>
         Sign in
       </button>
     )
@@ -44,9 +44,18 @@ export function AuthButton() {
         setNote(error ? error.message : 'Check your email for a sign-in link.')
       }}
     >
-      <input type="email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-      <button type="submit">Send link</button>
-      {note && <span className="muted">{note}</span>}
+      <input
+        type="email"
+        required
+        placeholder="you@example.com"
+        aria-label="Email address"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+      />
+      <button type="submit" className="btn-primary btn-compact">
+        Send link
+      </button>
+      {note && <span className="signin-note">{note}</span>}
     </form>
   )
 }
