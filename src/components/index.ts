@@ -28,6 +28,7 @@ export {
 export { EmptyState, ErrorMessage, Loading, Notice } from './Feedback'
 export { Field, MoneyInput } from './Field'
 export { Row, Stack, VisuallyHidden } from './Layout'
+export { LogoMark } from './Logo'
 export { type MenuAction, Menu } from './Menu'
 export { Eyebrow, Meta, PageHeader, Prose, SectionHeader } from './Page'
 export { SegmentedControl, type SegmentOption } from './SegmentedControl'

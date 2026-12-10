@@ -28,18 +28,27 @@
 }
 
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.15rem;
+  font-size: 1.125rem;
   letter-spacing: -0.03em;
   color: var(--text-primary);
-  padding-bottom: 2px;
-  border-bottom: 2px solid var(--accent-primary);
+}
+
+.brand-mark {
+  flex-shrink: 0;
+  transition: transform var(--duration-fast) var(--ease-out);
 }
 
 .brand:hover {
   color: var(--text-primary);
-  border-bottom-color: var(--accent-warm);
+}
+
+.brand:hover .brand-mark {
+  transform: scale(1.04);
 }
 
 .site-nav {
