@@ -21,6 +21,8 @@ Verified against code at `7cb829c`: `verifications` has insert+update only (no d
 
 **Recommendation: A — poster confirms, anyone can propose.**
 
+**Decided 2026-12-10: A.**
+
 It keeps the product's core promise (human verification decides) while giving the poster ownership of their project — consistent with owner-only edit/close (REQ-6). B is faster but lets any single account kill a funded problem; C automates the part that's hardest to get right (criteria↔finding mapping) and removes the judgment call that makes verification meaningful. D is the right answer at scale, not at MVP.
 
 **Left after:** a determined owner can still refuse to confirm a legitimately-solved problem. Acceptable — it's their project; the public proposal + evidence stays visible as pressure.
@@ -43,6 +45,8 @@ It keeps the product's core promise (human verification decides) while giving th
 | **D. Wait for design pass, then all three** | Weak: leaves the differentiator invisible longer | Weak: demo stays weaker | Not affected | N/A | N/A | N/A | $0 | Gated on another session's merge |
 
 **Recommendation: A — RunsPanel first, then C folded in, then B once E1 is decided.**
+
+**Decided 2026-12-10: A.** (RunsPanel already in progress in `openproblem-track8-runs` worktree)
 
 RunsPanel is the only P0 item whose entire backend already exists (tables, view, RLS, Realtime) — it converts the product's best idea into something visible. Pledge-status honesty (C) is small enough to ride along in the same FundingPanel pass and must land before Track 6 anyway. Solved-state (B) is blocked on the E1 decision and on criteria↔finding mapping design — doing it first stalls the visible wins.
 
@@ -67,6 +71,8 @@ RunsPanel is the only P0 item whose entire backend already exists (tables, view,
 
 **Recommendation: A — honest labeling now; C post-hackathon when keys exist.**
 
+**Decided 2026-12-10: A.**
+
 The whole product pitch is radical transparency — silently idle pools or rerouted money both betray it. Labeling costs nothing and preserves the multi-model roadmap. B is defensible if you want to simplify the demo, but it surrenders the "spread across models" story that PLAN.md leads with.
 
 **Left after:** gpt/gemini pools remain unspendable until REQ-8; the UI must keep saying so.
@@ -89,6 +95,8 @@ The whole product pitch is radical transparency — silently idle pools or rerou
 | **D. Random per-session aliases** | Weak: identity resets, worse than Person | Weak: confusing | Strong | Confusing end state | Medium | Medium | $0 | Fast but bad |
 
 **Recommendation: A now, B when reputation matters.**
+
+**Decided 2026-12-10: A.**
 
 Email-prefix gives every user a stable public identity with zero schema changes — enough for "who pledged/verified/found this" and the backer list (REQ-5). It's also the standard pattern (old Reddit, early GitHub). B is the right end state but shouldn't block MVP; it slots in later without breaking A. C makes the verification layer meaningless — anonymous verdicts can't build the trust the product sells.
 
@@ -113,6 +121,8 @@ Email-prefix gives every user a stable public identity with zero schema changes 
 
 **Recommendation: A — verified-first sort with visual batching of unverified agent findings.**
 
+**Decided 2026-12-10: A.**
+
 It directly serves the product's thesis: human verification is what turns agent output into knowledge, so the UI should rank by exactly that. B's caps contradict "publish everything" — the public record should be complete even if collapsed by default. C hides the agent's work entirely until humans catch up, which at 1,000 findings/day means the page looks dead. D is a reasonable complement later, not a replacement — findings about the same problem belong in one list.
 
 **Left after:** sorting needs the verdict counts already computed in `Findings.tsx`; batching unverified agent runs (e.g., "12 findings from Claude's last 3 runs — expand") is the main new UI piece. Verdict retraction (delete policy) is a Track 0 prerequisite for full REQ-4.
@@ -133,4 +143,4 @@ It directly serves the product's thesis: human verification is what turns agent 
 | E4 | Identity | Email-prefix names now; profiles table later | Confirm email local-parts may be public |
 | E5 | Finding flood | Verified-first sort + batch unverified agent findings | Nothing |
 
-*Record picks by replying with the letter per decision (e.g., "E1-A, E3-B").*
+*All five decided 2026-12-10 per recommendations: E1-A, E2-A, E3-A, E4-A, E5-A.*

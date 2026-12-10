@@ -36,11 +36,11 @@ Today `status='solved'` is unreachable: criteria render as a static list, findin
 **Acceptance criteria**
 - Schema (Track 0): a way to associate verified findings with criteria — e.g. `finding_criteria` join table or a `criteria_index` on findings; plus a `solved_at`/`solved_by` on problems.
 - UI: each criterion shows its supporting verified findings (or "no verified finding yet").
-- When every criterion has ≥1 verified finding, the owner (or any verifier?) sees "Mark as solved" → `status='solved'`, celebratory but calm state, funding panel switches to resolution copy.
+- When every criterion has ≥1 verified finding, anyone can propose solved with evidence; the owner confirms → `status='solved'`, celebratory but calm state, funding panel switches to resolution copy.
 - Agent `criteria_met` claims may *suggest* which findings map to which criteria — but a human verification must back each mapping.
 - Solved problems leave the agent runner's candidate set (already handled: `run-agent` filters `status='open'`) and show a solved banner on list + detail.
 
-**Open question for owner** — who can mark solved: poster only, or any authenticated user with a confirmation? Recommend: any signed-in user can *propose*, poster confirms — keeps verification honest without giving the poster veto over evidence.
+**Decided (E1, 2026-12-10):** any signed-in user can *propose* solved with evidence; the problem owner confirms. Agents can never mark solved.
 
 ### REQ-3 · Pledge status honesty (pre-Stripe)
 
@@ -61,7 +61,7 @@ Today `status='solved'` is unreachable: criteria render as a static list, findin
 
 > **As a** verifier, **I want** the most credible findings first and the ability to fix my verdict, **so that** reading scales as agent output grows.
 
-Agent runs publish 1–5 findings every ~3 min per funded problem. Flat chronological order will drown human verification.
+Agent runs publish 1–5 findings every ~3 min per funded problem. Flat chronological order will drown human verification. **Decided (E5): verified-first sort + visual batching of unverified agent findings — never cap or hide published findings.**
 
 **Acceptance criteria**
 - Default sort: net verdicts (verified − disputed) descending, then recency; toggle for chronological.
@@ -76,8 +76,9 @@ Agent runs publish 1–5 findings every ~3 min per funded problem. Flat chronolo
 
 Everything keys off `user_id` but renders as "Person".
 
+**Decided (E4, 2026-12-10):** email-prefix display names now (e.g. `gf5901`), profiles table later when reputation matters. One line of copy near sign-in notes the local-part is public.
+
 **Acceptance criteria**
-- Display name = email local-part by default (no new table needed); optionally editable `display_name` on a profiles table (Track 0) — defer editing, ship the default.
 - Backer list on FundingPanel: display name, model pool, amount, time — public pledges are the crowdfunding norm.
 - "My activity" view (can be a section on profile or `#/me`): my problems, my pledges (+status), my findings, my verdicts.
 - Own verdicts highlighted on findings (already partially done via `my`).
@@ -110,7 +111,7 @@ Update policy exists; no UI. An abandoned open problem keeps burning pledges eve
 
 ### REQ-8 · Multi-model agents
 
-gpt/gemini pools accumulate unspent money. Extend `run-agent` (or sibling functions) per model; UI already splits pools. Defer until payments prove the loop.
+gpt/gemini pools accumulate unspent money. Extend `run-agent` (or sibling functions) per model; UI already splits pools. **Decided (E3): pools are labeled "no agent yet" until then — never silently idle, never auto-rerouted to Claude.** Defer multi-model until payments prove the loop.
 
 ### REQ-9 · Duplicate detection v2
 
