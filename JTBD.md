@@ -39,7 +39,7 @@ The ledger changed the pitch: it's no longer just "crowdfund agents," it's **"wa
 |---|---|---|
 | See what's open and how funded it is | Done — `ProblemList` | No sorting/filtering; fine at MVP scale |
 | Pledge an amount toward a model | Done — `FundingPanel` | Pledges recorded, not charged (by design until Track 6) |
-| Know my pledge's status | Missing | `pledges.status` is `recorded`/`paid`/`refunded` but UI doesn't distinguish. **Critical:** `ALLOW_UNPAID=true` means recorded pledges currently fund agents — the UI must be honest about this before Stripe lands, or budgets appear to vanish at cutover |
+| Know my pledge's status | Partly done (REQ-3) | FundingPanel splits Paid / Pledged, not charged yet / Refunded. Only paid pledges fund agents (`ALLOW_UNPAID` is unset). Still missing: which pledges are mine (REQ-5) |
 | See where the money goes | Missing in UI | `problem_budget` view exists (funded/pledged/spent per pool) — **Track 8 RunsPanel is the single highest-value unbuilt feature** |
 | Watch agents work live | Missing in UI | `agent_runs` in Realtime publication; needs the panel |
 | See my pledge history / total committed | Missing | No "my pledges" anywhere; no receipt |
@@ -88,7 +88,7 @@ The ledger changed the pitch: it's no longer just "crowdfund agents," it's **"wa
 
 1. **"Solved" doesn't exist as an experience.** Criteria never get checked off, verified findings never map to them, `status` never flips. The loop `post → fund → find → verify → solved` dead-ends at "verify" — and now agents *claim* criteria are met with nowhere for that claim to go.
 2. **Money transparency is built but invisible.** The ledger (pledges → paid → spent per pool) is the product's best idea and none of it renders yet. Track 8 is the highest-leverage UI work remaining.
-3. **Pledge status ambiguity at the Stripe cutover.** `recorded` vs `paid` vs `refunded` exists in schema; UI treats all pledges identically. When `ALLOW_UNPAID` flips off, apparent funding will drop — needs the pledged/paid split *before* payments ship.
+3. **Pledge status at the Stripe cutover.** Addressed by REQ-3: the UI shows paid and not-yet-charged pledges separately, and only paid pledges fund agents already, so nothing changes for agents when Stripe lands.
 4. **No identity anywhere.** Everything keys off `user_id` but shows "Person". For a trust product, an email-prefix display name is table stakes.
 5. **No persistence of user state.** Refresh and you can't tell what you pledged, posted, or verified.
 6. **Agent-finding flood.** Autonomous runs will out-produce human verification. Without verified-first sorting and visual batching, the findings list becomes noise exactly when the product starts working.

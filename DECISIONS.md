@@ -4,7 +4,7 @@
 
 Criteria: **Safety** (does it close the risk / what's left) · **UX** (what people see and do) · **Privacy** (what leaves the system, to whom) · **Short vs long term** (stopgap vs end state, undoable?) · **Reliability** (how it fails, dependencies) · **Upkeep** (what breaks when things change) · **Running cost** (money/month) · **Speed to ship** (gates other than our work).
 
-Verified against code at `7cb829c`: `verifications` has insert+update only (no delete — retraction needs Track 0); `problems` update policy is owner-only; `pledges.status` is server-set only; `run-agent` is Claude-only with a 3-min cooldown; `ALLOW_UNPAID=true` makes recorded pledges fund agents today.
+Verified against code at `7cb829c`: `verifications` has insert+update only (no delete — retraction needs Track 0); `problems` update policy is owner-only; `pledges.status` is server-set only; `run-agent` is Claude-only with a 3-min cooldown; `ALLOW_UNPAID` is unset on the live function, so only paid pledges fund agents; recorded pledges show in totals but spend nothing. (Corrected after `7cb829c`: an earlier version of this line said recorded pledges fund agents.)
 
 ---
 

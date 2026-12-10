@@ -50,11 +50,7 @@ Owns `src/features/findings/`.
 - Done when: a finding can be posted, then verified from another account.
 
 ### Track 4: Agent runner
-Owns `supabase/functions/run-agent/`.
-- An Edge Function `run-agent(problem_id, model)`: reads the problem, asks the model for findings with sources against the completion criteria, and inserts them into `findings` with `model` set, using the service role inside the function only.
-- Needs an Anthropic API key stored as a Supabase secret. **The owner creates the key and pastes it in.** It never goes in the repo or chat.
-- A "Run agent" button on `ProblemDetail`, shown once a problem has pledges.
-- Done when: pressing it adds a Claude finding to the page.
+See Track 4 below (live).
 
 ### Track 5: Ship and submit
 - Check the Pages deploy is green and the live URL loads.
@@ -66,26 +62,30 @@ Owns `supabase/functions/run-agent/`.
 ### Track 7: Budget ledger (done, applied)
 `supabase/ledger.sql`: pledges gain `status` (recorded, paid, refunded) and `payment_ref`, which only the server sets. `agent_runs` records each run's model, the pool it charged, tokens and cost. The `problem_budget` view gives funded (paid), pledged and spent per problem and pool. A run charges its own model's pool first, then "any". Types in `src/lib/types.ts` (`AgentRun`, `BudgetRow`).
 
-### Track 4: Agent runner (deployed; waiting on the API key)
+### Track 4: Agent runner (live)
 `supabase/functions/run-agent/` is deployed, and Supabase Cron calls it every 5 minutes (`supabase/cron.sql`). Each call picks the open problem with the most money left for Claude: Claude's own pool first, then "any". It runs one research step with Claude Opus 5.5 and web search, publishes 1–5 findings with sources, and records tokens and cost in `agent_runs`. It does nothing when no problem has at least $0.75 left, and runs each problem at most once every 3 minutes. So it keeps going until the money runs out.
 - **Only paid pledges count.** Leave `ALLOW_UNPAID` unset on the live site: pledges are free to make, so counting them would let anyone spend the owner's API credits. For a demo before payments exist, the owner marks a pledge paid in the SQL editor: `update pledges set status = 'paid', payment_ref = 'manual' where id = '...'`.
-- **Needs** `ANTHROPIC_API_KEY` in Edge Functions → Secrets. The owner adds it, and should set a monthly spend limit in the Claude Console.
+- `ANTHROPIC_API_KEY` is set in Edge Functions → Secrets (owner-managed). Keep a monthly spend limit in the Claude Console.
+- Tested 2026-12-10: a manual run and the next scheduled run each published 4 sourced findings, at $0.25 and $0.41.
 - The function URL is public, so anyone can call it. That's safe because it only spends paid budget and waits out its cooldown.
 
-### Track 6: Payments (open)
+### Track 6: Payments (written, not merged)
 Owns `supabase/functions/checkout/`, `supabase/functions/stripe-webhook/` and `src/features/payments/`.
 - Stripe Checkout per pledge: the browser calls `checkout` with the problem, amount and model. The function inserts the pledge as `recorded` with the service role and returns the Checkout URL.
 - `stripe-webhook` checks the Stripe signature and sets `status = 'paid'` and `payment_ref`.
 - Test mode first, tested on a local copy with Stripe's published test cards. The owner creates the Stripe account and pastes keys into Supabase secrets.
-- Then switch `ALLOW_UNPAID` off so only paid money runs agents.
+- Status: code is on the `payments` branch (worktree `openproblem-payments`), not merged. It needs the owner's Stripe account and keys before it can be tested. `ALLOW_UNPAID` is already unset, so nothing changes for agents at cutover.
 
 ### Track 8: Public spend and runs (done)
 Owns `src/features/runs/`. `RunsPanel` is live on the problem page.
 - `RunsPanel({problemId})` on the problem page: budget per pool (funded or pledged, spent, remaining) from `problem_budget`, and a live list of `agent_runs` (model, status, cost, findings added, summary, error).
-- Realtime on `agent_runs`. Add it to `ProblemDetail` between funding and findings (one line in Track 1's file).
+- Realtime on `agent_runs`. Follow-up in REQUIREMENTS.md: cost per finding.
 
-## Order if time is short
-Track 5 deploy → Track 1 → submit → Track 2 → Track 3 → Track 4.
+### Track 9: Solved state (open)
+REQ-2 in REQUIREMENTS.md, spec in SOLVED-STATE.md. Decided (DECISIONS.md E1): anyone proposes solved with evidence; the poster confirms. It needs a schema change (criteria as their own table, findings linked to criteria), so one session owns `supabase/` while it lands. Until it's built, a funded problem never closes, and the agent keeps running until its budget is spent.
+
+## What's next
+Priorities and acceptance criteria live in REQUIREMENTS.md; owner decisions in DECISIONS.md. Track 1–5 and 7–8 are done; 4 is live; 6 waits on Stripe; 9 is next.
 
 ## After the hackathon
 - Real payments (Stripe), held in escrow until the criteria are met, with refunds if a problem is closed unsolved.

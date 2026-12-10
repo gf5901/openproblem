@@ -18,7 +18,7 @@ The ledger is the differentiator. `problem_budget` (funded/pledged/spent per poo
 
 **Acceptance criteria**
 - `RunsPanel` renders on `ProblemDetail` between funding and findings.
-- Per pool (any, claude, gpt, gemini): pledged, funded (paid), spent, remaining — honoring `ALLOW_UNPAID` semantics (show both numbers when unpaid pledges count).
+- Per pool (any, claude, gpt, gemini): pledged, funded (paid), spent, remaining — only paid money funds agents (`ALLOW_UNPAID` is unset), so "left" is paid minus spent.
 - Live list of `agent_runs`, newest first: model badge, status pill (running/done/failed), cost, findings added, summary, error text when failed.
 - Realtime subscription on `agent_runs` filtered by `problem_id`; a new run appears without refresh.
 - "No budget left" and per-run failure states render as legible text, not silent absence.
@@ -65,7 +65,7 @@ Today `status='solved'` is unreachable: criteria render as a static list, findin
 
 > **As a** funder, **I want** to know whether my pledge is recorded, paid, or refunded, **so that** I understand what my money is doing right now.
 
-`pledges.status` exists (`recorded`/`paid`/`refunded`, server-set only — good). `ALLOW_UNPAID=true` means recorded pledges currently fund agents; at Stripe cutover budgets will appear to shrink. The UI must show the split *before* payments ship.
+`pledges.status` exists (`recorded`/`paid`/`refunded`, server-set only — good). `ALLOW_UNPAID` is unset, so recorded pledges already fund nothing; only paid ones do. Without a split, the headline total overstates the money agents can spend. The UI must show the split *before* payments ship.
 
 **Acceptance criteria**
 - FundingPanel shows pledged total split by status; user-facing copy collapses the three DB states to what matters: "pledged — not charged yet" / "paid" / "refunded".
@@ -123,7 +123,7 @@ Update policy exists; no UI. An abandoned open problem keeps burning pledges eve
 - Pledge form → `checkout` Edge Function → Stripe Checkout → return to `#/p/<id>` (hash-route preserved).
 - `stripe-webhook` sets `status='paid'` + `payment_ref` server-side only (enforced already).
 - Abandoned checkout leaves pledge `recorded` — UI shows "awaiting payment" badge only; re-pledging creates a fresh Checkout session (~~resume link~~ cut 2026-12-10 — extra state for a rare path).
-- Test mode with Stripe test cards before `ALLOW_UNPAID` flips off.
+- Test mode with Stripe test cards before real charges. (`ALLOW_UNPAID` is already unset: only paid pledges fund agents.)
 - **Owner action required:** Stripe account + secrets in Supabase. Not code-blocked, people-blocked.
 
 ### REQ-11 · User-facing copy pass (P1)

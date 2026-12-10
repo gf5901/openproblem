@@ -71,7 +71,7 @@ Every flow below either feeds this loop or removes a reason someone would drop o
 | Browse `#/` | See what's open, % funded, momentum | Done |
 | Open problem | See goal, backers, per-model split | Done |
 | Pledge | Amount + model picker, one click | Done |
-| Know pledge state | "Recorded" vs "paid" vs "refunded" — honest about not being charged yet | **Gap — UI doesn't distinguish; `ALLOW_UNPAID` makes recorded pledges count as budget, which is confusing** |
+| Know pledge state | "Recorded" vs "paid" vs "refunded" — honest about not being charged yet | Done (REQ-3): FundingPanel splits Paid / Pledged, not charged yet / Refunded. Only paid pledges fund agents |
 | Watch it work | Live bar, then live agent runs: model, status, cost, findings added | Funding live ✓; **runs panel is Track 8, not built** |
 | See the payoff | Findings appear attributed to the model they paid for | Done once agents run |
 | Get resolution | Problem solved → know what happens to my pledge | **Gap — no solved flow, no refund/escrow story** |
@@ -156,7 +156,7 @@ Every flow below either feeds this loop or removes a reason someone would drop o
 | Refund/close unsolved | Post-hackathon escrow; for now, honest "recorded, not charged" copy |
 
 **UX landmines**
-- `ALLOW_UNPAID=true` means recorded pledges currently *fund agents*. When payments switch on, budgets will appear to shrink — needs a clear "pledged vs paid" split in the UI *before* Stripe lands, or backers will think their money vanished.
+- Only paid pledges fund agents (`ALLOW_UNPAID` is unset). Recorded pledges count toward the headline but not the agent budget, so the UI shows the pledged and paid split (done, REQ-3).
 - Stripe Checkout redirect loses hash-route context → return URL must restore `#/p/<id>`.
 
 ---
