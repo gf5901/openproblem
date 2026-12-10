@@ -3,6 +3,7 @@ import { useUser } from '../../lib/auth'
 import { HAS_AGENT, MIN_RUN_CENTS, leftCents } from '../../lib/budget'
 import { supabase } from '../../lib/supabase'
 import { type BudgetRow, MODELS, dollars, type Pledge, type Problem } from '../../lib/types'
+import { startCheckout } from '../payments/checkout'
 import {
   Breakdown,
   Button,
@@ -52,6 +53,9 @@ export function FundingPanel({
   const [busy, setBusy] = useState(false)
   const [pulseKey, setPulseKey] = useState(0)
   const hydrated = useRef(false)
+  // Read inside the realtime handler, which is set up once per problem.
+  const userId = useRef<string | null>(null)
+  userId.current = user?.id ?? null
 
   const add = (p: Pledge, isLive = false) =>
     setPledges((prev) => {
@@ -113,9 +117,20 @@ export function FundingPanel({
         (payload) => {
           // Status changes (recorded -> paid / refunded) are server-set.
           const next = payload.new as Pledge
-          if (live) setPledges((prev) => prev.map((p) => (p.id === next.id ? next : p)))
+          if (!live) return
+          setPledges((prev) => prev.map((p) => (p.id === next.id ? next : p)))
+          if (next.status === 'paid') {
+            setPulseKey((k) => k + 1)
+            if (next.user_id === userId.current)
+              toast({ title: `Payment received: ${dollars(next.amount_cents)}`, description: 'Your pledge now funds agents.' })
+          }
         },
       )
+      // Abandoned checkouts are deleted; delete events can't be filtered, so match by id.
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'pledges' }, (payload) => {
+        const id = (payload.old as { id?: string }).id
+        if (live && id) setPledges((prev) => prev.filter((p) => p.id !== id))
+      })
       .subscribe()
     return () => {
       live = false
@@ -149,29 +164,18 @@ export function FundingPanel({
   async function pledge(e: FormEvent) {
     e.preventDefault()
     const cents = Math.round(Number(amount) * 100)
-    if (!Number.isFinite(cents) || cents <= 0) {
-      setError('Enter an amount above $0.')
+    if (!Number.isFinite(cents) || cents < 100) {
+      setError('Pledge at least $1.')
       return
     }
     setBusy(true)
     setError(null)
-    const { data, error } = await supabase
-      .from('pledges')
-      .insert({ problem_id: problemId, amount_cents: cents, model })
-      .select()
-      .single()
+    // On success the browser leaves for Stripe Checkout and comes back to this page.
+    const failed = await startCheckout(problemId, cents, model)
     setBusy(false)
-    if (error) {
-      setError(`Pledge not recorded: ${error.message}`)
-      return
-    }
-    setAmount('')
-    add(data as Pledge, true)
-    toast({
-      title: `Pledge recorded: ${dollars(cents)}`,
-      description: `${model === 'any' ? 'For any model' : `For ${MODEL_LABEL[model]}`}. Pledges are recorded, not charged.`,
-    })
+    if (failed) setError(`Checkout didn't start: ${failed}`)
   }
+
 
   return (
     <Card variant="panel" as="section" aria-labelledby="funding-heading">
@@ -204,7 +208,7 @@ export function FundingPanel({
         label="Pledged by payment status"
         rows={[
           { key: 'paid', label: 'Paid', value: dollars(paid) },
-          { key: 'recorded', label: 'Pledged, not charged yet', value: dollars(unpaid) },
+          { key: 'recorded', label: 'Awaiting payment', value: dollars(unpaid) },
           ...(refunded > 0 ? [{ key: 'refunded', label: 'Refunded', value: dollars(refunded) }] : []),
         ]}
       />
@@ -221,7 +225,7 @@ export function FundingPanel({
         <form onSubmit={pledge} className="pledge-form">
           <MoneyInput
             min="1"
-            step="any"
+            step="0.01"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             placeholder="10"
@@ -230,7 +234,7 @@ export function FundingPanel({
           />
           <Select aria-label="Model" options={MODEL_OPTIONS} value={model} onChange={setModel} />
           <Button variant="primary" type="submit" disabled={busy}>
-            {busy ? 'Pledging…' : 'Pledge'}
+            {busy ? 'Opening checkout…' : 'Pledge'}
           </Button>
         </form>
       ) : (
@@ -251,7 +255,7 @@ export function FundingPanel({
           A new pledge funds more runs only once it is paid.
         </p>
       )}
-      <p className="panel-footnote">Pledges are recorded, not charged.</p>
+      <p className="panel-footnote">Pledges are paid through Stripe. Only paid money funds agents; unpaid checkouts are dropped after 30 minutes.</p>
     </Card>
   )
 }
