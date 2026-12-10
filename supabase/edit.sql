@@ -1,5 +1,5 @@
 -- REQ-6: the person who posted a problem can edit its title, details, goal and criteria.
--- Run after solved.sql. Not yet applied.
+-- Run after solved.sql. Applied 2026-12-10 in the Supabase SQL editor.
 --
 -- Criteria are rows (problem_criteria) that evidence links point to, plus the
 -- problems.criteria array the agent runner reads. edit_problem() keeps both in
