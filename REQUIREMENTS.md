@@ -72,7 +72,7 @@ Today `status='solved'` is unreachable: criteria render as a static list, findin
 - Pledge form warns when the chosen pool's remaining budget is ~0 ("agents have spent this problem's budget").
 - Each user's own pledges identifiable (see REQ-5) with their status.
 
-**Done (2026-12-10):** FundingPanel splits the pledged total into Paid / Pledged, not charged yet / Refunded (refunded shown only when non-zero, and excluded from the headline, bar and backer count); status changes arrive live. Still open: the pool-spent warning on the pledge form, and own-pledge status (with REQ-5).
+**Done (2026-12-10):** FundingPanel splits the pledged total into Paid / Pledged, not charged yet / Refunded (refunded shown only when non-zero, and excluded from the headline, bar and backer count); status changes arrive live. The pledge form warns when agents have spent the chosen pool's paid money (paid minus spent below the runner's minimum). Still open: own-pledge status, which moves to REQ-5's `#/me`.
 
 ---
 

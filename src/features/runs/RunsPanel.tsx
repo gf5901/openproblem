@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { HAS_AGENT, MIN_RUN_CENTS } from "../../lib/budget";
 import { supabase } from "../../lib/supabase";
 import type { AgentRun, BudgetRow, Pool } from "../../lib/types";
 import {
@@ -15,15 +16,6 @@ import {
 
 // Track 8 owns this folder.
 const POOLS: Pool[] = ["any", "claude", "gpt", "gemini"];
-/** Pools an agent can spend today. "Any" money is spent by whichever agent runs. */
-const HAS_AGENT: Record<Pool, boolean> = {
-  any: true,
-  claude: true,
-  gpt: false,
-  gemini: false,
-};
-/** The runner skips a problem with less than this left (supabase/functions/run-agent). */
-const MIN_RUN_CENTS = 75;
 const RUN_LIMIT = 50;
 
 /** Two decimals, since runs cost cents. Numeric columns can arrive as strings. */

@@ -1,7 +1,8 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { useUser } from '../../lib/auth'
+import { HAS_AGENT, MIN_RUN_CENTS, leftCents } from '../../lib/budget'
 import { supabase } from '../../lib/supabase'
-import { MODELS, dollars, type Pledge } from '../../lib/types'
+import { type BudgetRow, MODELS, dollars, type Pledge } from '../../lib/types'
 import {
   Breakdown,
   Button,
@@ -27,6 +28,7 @@ export function FundingPanel({ problemId }: { problemId: string }) {
   const toast = useToast()
   const [goal, setGoal] = useState<number | null>(null)
   const [pledges, setPledges] = useState<Pledge[]>([])
+  const [budget, setBudget] = useState<BudgetRow[]>([])
   const [error, setError] = useState<string | null>(null)
   const [amount, setAmount] = useState('')
   const [model, setModel] = useState<PledgeModel>('any')
@@ -54,6 +56,15 @@ export function FundingPanel({ problemId }: { problemId: string }) {
         if (!live) return
         if (error) setError(error.message)
         else setGoal(data.goal_cents)
+      })
+    setBudget([])
+    // Only for the "already spent" warning, so a failed load just shows no warning.
+    supabase
+      .from('problem_budget')
+      .select('*')
+      .eq('problem_id', problemId)
+      .then(({ data }) => {
+        if (live && data) setBudget(data as BudgetRow[])
       })
     supabase
       .from('pledges')
@@ -107,6 +118,11 @@ export function FundingPanel({ problemId }: { problemId: string }) {
     m,
     cents: sum(active.filter((p) => p.model === m)),
   }))
+
+  // Agents have used up the paid money in the chosen pool.
+  const pool = budget.find((b) => b.pool === model)
+  const poolSpent =
+    HAS_AGENT[model] && pool !== undefined && Number(pool.spent_cents) > 0 && leftCents(pool) < MIN_RUN_CENTS
 
   async function pledge(e: FormEvent) {
     e.preventDefault()
@@ -200,6 +216,12 @@ export function FundingPanel({ problemId }: { problemId: string }) {
         <p className="muted" role="status">
           {MODEL_LABEL[model]} has no agent yet. Money pledged to it waits until one exists; it is never moved to
           Claude.
+        </p>
+      )}
+      {user && poolSpent && (
+        <p className="muted" role="status">
+          Agents have already spent the paid money for {model === 'any' ? 'any model' : MODEL_LABEL[model]} on this
+          problem. A new pledge funds more runs only once it is paid.
         </p>
       )}
       <p className="panel-footnote">Pledges are recorded, not charged.</p>
