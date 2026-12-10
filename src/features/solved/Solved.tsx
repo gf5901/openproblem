@@ -214,7 +214,11 @@ export function SolvedSection({ problem, onSolved }: { problem: Problem; onSolve
                       ))}
                     </ul>
                   ) : (
-                    <span className="muted">No verified finding yet</span>
+                    <span className="muted">
+                      {verified.length > 0
+                        ? 'No finding linked yet. Choose one when you propose solved.'
+                        : 'No verified finding yet'}
+                    </span>
                   ),
               }
             })}
