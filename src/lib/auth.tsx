@@ -12,28 +12,41 @@ export function useUser(): User | null {
   return user
 }
 
+// Inline magic-link form: no browser prompt() or alert() dialogs.
 export function AuthButton() {
   const user = useUser()
+  const [open, setOpen] = useState(false)
+  const [email, setEmail] = useState('')
+  const [note, setNote] = useState<string | null>(null)
+
   if (user)
     return (
       <button type="button" onClick={() => supabase.auth.signOut()}>
-        Sign out {user.email}
+        Sign out
+      </button>
+    )
+  if (!open)
+    return (
+      <button type="button" onClick={() => setOpen(true)}>
+        Sign in
       </button>
     )
   return (
-    <button
-      type="button"
-      onClick={async () => {
-        const email = prompt('Email for a sign-in link')
-        if (!email) return
+    <form
+      className="signin"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        setNote(null)
         const { error } = await supabase.auth.signInWithOtp({
           email,
           options: { emailRedirectTo: location.origin + location.pathname },
         })
-        alert(error ? error.message : 'Check your email for the sign-in link.')
+        setNote(error ? error.message : 'Check your email for a sign-in link.')
       }}
     >
-      Sign in
-    </button>
+      <input type="email" required placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+      <button type="submit">Send link</button>
+      {note && <span className="muted">{note}</span>}
+    </form>
   )
 }

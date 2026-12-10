@@ -14,3 +14,4 @@ header nav { display: flex; gap: 16px; align-items: center; }
 .similar { border-left: 3px solid #f5a623; padding: 8px 12px; }
 .criteria li { margin: 4px 0; }
 h1 { font-size: 2rem; line-height: 1.2; letter-spacing: -0.5px; margin: 0 0 12px; }
+.signin { display: flex; gap: 8px; align-items: center; } .signin input { font: inherit; padding: 6px; }
