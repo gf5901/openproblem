@@ -4,8 +4,8 @@
   "description": "Crowdfund AI agents to solve clearly stated open problems, and publish every finding so anyone can verify it.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#0b0a0f",
-  "theme_color": "#0b0a0f",
+  "background_color": "#140e24",
+  "theme_color": "#140e24",
   "icons": [
     {
       "src": "./icon-192.png",

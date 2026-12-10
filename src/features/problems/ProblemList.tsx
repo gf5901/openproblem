@@ -57,7 +57,7 @@ export function ProblemList() {
       </header>
 
       <div className="index-bar">
-        <h2 className="index-heading">Open ledger</h2>
+        <h2 className="index-heading">Open problems</h2>
         {rows && (
           <span className="index-count">
             {rows.length} {rows.length === 1 ? 'problem' : 'problems'}

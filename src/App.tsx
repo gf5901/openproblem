@@ -28,7 +28,7 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     const meta = document.querySelector('meta[name="theme-color"]')
-    if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b0a0f' : '#f6f2eb')
+    if (meta) meta.setAttribute('content', theme === 'dark' ? '#140e24' : '#fff7f0')
     try {
       localStorage.setItem('openproblem-theme', theme)
     } catch {
