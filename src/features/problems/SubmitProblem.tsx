@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useUser } from '../../lib/auth'
+import { usePageTitle } from '../../lib/route'
 import { supabase } from '../../lib/supabase'
+import type { Topic } from '../../lib/types'
 import { Button, EmptyState, ErrorMessage, Field, MoneyInput, Notice, PageHeader, useToast } from '../../components'
 import { SignInPrompt } from '../auth/SignIn'
+import { TopicSelect } from './TopicSelect'
 
 type Similar = { id: string; title: string; score: number }
 
@@ -11,11 +14,13 @@ export function SubmitProblem() {
   const toast = useToast()
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
+  const [topic, setTopic] = useState<Topic | ''>('')
   const [criteria, setCriteria] = useState('')
   const [goal, setGoal] = useState('500')
   const [similar, setSimilar] = useState<Similar[]>([])
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  usePageTitle('Post a problem')
 
   useEffect(() => {
     if (title.trim().length < 4) return setSimilar([])
@@ -45,7 +50,7 @@ export function SubmitProblem() {
     setSaving(true)
     const { data, error } = await supabase
       .from('problems')
-      .insert({ title: title.trim(), description, criteria: list, goal_cents: Math.round(Number(goal) * 100) })
+      .insert({ title: title.trim(), description, topic, criteria: list, goal_cents: Math.round(Number(goal) * 100) })
       .select('id')
       .single()
     setSaving(false)
@@ -83,6 +88,9 @@ export function SubmitProblem() {
       )}
       <Field label="Details">
         <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} />
+      </Field>
+      <Field label="Topic" hint="Pick the closest one. People filter the list of problems by topic.">
+        <TopicSelect value={topic} onChange={setTopic} />
       </Field>
       <Field label="Done when" hint="One criterion per line. Findings are checked against these.">
         <textarea

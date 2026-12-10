@@ -22,3 +22,10 @@ export const Check = ({ className }: { className?: string }) => (
     <path d="M20 6 9 17l-5-5" />
   </svg>
 )
+
+export const Search = ({ className }: { className?: string }) => (
+  <svg {...base} className={className}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.5-3.5" />
+  </svg>
+)

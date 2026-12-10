@@ -2,11 +2,28 @@
 export type Model = 'claude' | 'gpt' | 'gemini'
 export const MODELS: Model[] = ['claude', 'gpt', 'gemini']
 
+// Mirrors supabase/topics.sql: one topic per problem, from this fixed list.
+export const TOPICS = [
+  { value: 'math', label: 'Mathematics' },
+  { value: 'physics', label: 'Physics and space' },
+  { value: 'life', label: 'Biology and medicine' },
+  { value: 'chemistry', label: 'Chemistry and materials' },
+  { value: 'earth', label: 'Earth and climate' },
+  { value: 'computing', label: 'Computing and AI' },
+  { value: 'society', label: 'Society and economics' },
+  { value: 'other', label: 'Other' },
+] as const
+export type Topic = (typeof TOPICS)[number]['value']
+export const isTopic = (value: unknown): value is Topic => TOPICS.some((t) => t.value === value)
+/** A topic this build doesn't know (added to the database later) reads as "Other". */
+export const topicLabel = (topic: string) => TOPICS.find((t) => t.value === topic)?.label ?? 'Other'
+
 export interface Problem {
   id: string
   owner: string | null // null once the poster deletes their account
   title: string
   description: string
+  topic: Topic
   criteria: string[]
   goal_cents: number
   status: 'open' | 'solved' | 'closed'

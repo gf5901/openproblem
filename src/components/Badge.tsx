@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import type { AgentRun, Model, Problem } from '../lib/types'
+import { type AgentRun, type Model, type Problem, topicLabel } from '../lib/types'
 import { MODEL_LABEL, type PledgeModel } from './models'
 
-type Tone = Problem['status'] | AgentRun['status'] | PledgeModel | 'person' | 'unverified'
+type Tone = Problem['status'] | AgentRun['status'] | PledgeModel | 'person' | 'unverified' | 'topic'
 
 export function Badge({ tone, title, children }: { tone: Tone; title?: string; children: ReactNode }) {
   return (
@@ -19,6 +19,17 @@ export function StatusBadge({ status }: { status: Problem['status'] }) {
     <Badge tone={status} title={`Status: ${STATUS_LABEL[status]}`}>
       {STATUS_LABEL[status]}
     </Badge>
+  )
+}
+
+/** A problem's topic. With `href` it is a link, e.g. to the index filtered by that topic. */
+export function TopicBadge({ topic, href }: { topic: Problem['topic']; href?: string }) {
+  const label = topicLabel(topic)
+  if (!href) return <Badge tone="topic">{label}</Badge>
+  return (
+    <a href={href} className="pill pill--topic" title={`More problems in ${label}`}>
+      {label}
+    </a>
   )
 }
 

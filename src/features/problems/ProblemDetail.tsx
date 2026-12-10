@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
+import { indexHref, usePageTitle } from '../../lib/route'
 import { supabase } from '../../lib/supabase'
 import type { Problem } from '../../lib/types'
 import { Findings } from '../findings/Findings'
 import { FundingPanel } from '../funding/FundingPanel'
 import { RunsPanel } from '../runs/RunsPanel'
 import { SolvedSection } from '../solved/Solved'
-import { ErrorMessage, Loading, PageHeader, Row, StatusBadge } from '../../components'
+import { ErrorMessage, Loading, PageHeader, Row, StatusBadge, TopicBadge } from '../../components'
 import { CloseProblemButton, ClosedNotice } from './CloseProblem'
 import { EditProblemButton } from './EditProblem'
 
@@ -21,9 +22,11 @@ export function ProblemDetail({ id }: { id: string }) {
       .then(({ data, error }) => (error ? setError(error.message) : setP(data as Problem)))
   }, [id])
   useEffect(load, [load])
+  usePageTitle(p?.title)
 
+  // Back to the list as the person left it, filters included.
   const back = (
-    <a href="#/" className="back-link">
+    <a href={indexHref()} className="back-link">
       ← Index
     </a>
   )
@@ -45,6 +48,7 @@ export function ProblemDetail({ id }: { id: string }) {
             aside={
               <Row>
                 <StatusBadge status={p.status} />
+                <TopicBadge topic={p.topic} href={`#/?topic=${p.topic}`} />
                 <EditProblemButton problem={p} onChanged={load} />
                 <CloseProblemButton problem={p} onChanged={load} />
               </Row>

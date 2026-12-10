@@ -3,10 +3,12 @@ import { useUser } from '../../lib/auth'
 import { supabase } from '../../lib/supabase'
 import type { Criterion, Problem } from '../../lib/types'
 import { Button, Dialog, ErrorMessage, Field, Loading, MoneyInput, useToast } from '../../components'
+import { TopicSelect } from './TopicSelect'
 
-// REQ-6, edit. Saving goes through edit_problem() (supabase/edit.sql), which
-// keeps problem_criteria rows and problems.criteria in step: a criterion left
-// as it was keeps its id and evidence; reworded or removed ones lose theirs.
+// REQ-6, edit. Saving goes through edit_problem() (supabase/edit.sql, with the
+// topic argument from supabase/topics.sql), which keeps problem_criteria rows
+// and problems.criteria in step: a criterion left as it was keeps its id and
+// evidence; reworded or removed ones lose theirs.
 
 type Row = { key: string; id: string | null; body: string }
 
@@ -45,6 +47,7 @@ function EditForm({ problem, onCancel, onDone }: { problem: Problem; onCancel: (
   const toast = useToast()
   const [title, setTitle] = useState(problem.title)
   const [description, setDescription] = useState(problem.description)
+  const [topic, setTopic] = useState(problem.topic)
   const [goal, setGoal] = useState(String(problem.goal_cents / 100))
   const [rows, setRows] = useState<Row[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -84,6 +87,7 @@ function EditForm({ problem, onCancel, onDone }: { problem: Problem; onCancel: (
       description: description.trim(),
       goal_cents: cents,
       criteria,
+      topic,
     })
     setBusy(false)
     if (error)
@@ -106,6 +110,9 @@ function EditForm({ problem, onCancel, onDone }: { problem: Problem; onCancel: (
       </Field>
       <Field label="Details">
         <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} />
+      </Field>
+      <Field label="Topic">
+        <TopicSelect value={topic} onChange={setTopic} />
       </Field>
       <fieldset className="edit-criteria">
         <legend className="field-label">Done when</legend>

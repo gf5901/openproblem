@@ -5,7 +5,7 @@
 import './ui.css'
 import './overlays.css'
 
-export { AuthorBadge, Badge, RunStatusBadge, StatusBadge, UnverifiedBadge } from './Badge'
+export { AuthorBadge, Badge, RunStatusBadge, StatusBadge, TopicBadge, UnverifiedBadge } from './Badge'
 export { MODEL_LABEL, modelColor, type PledgeModel } from './models'
 export { Button, ButtonLink, ToggleButton } from './Button'
 export { Card, CardList, LinkCard } from './Card'
@@ -26,12 +26,12 @@ export {
   Stat,
 } from './Data'
 export { EmptyState, ErrorMessage, Loading, Notice } from './Feedback'
-export { Field, MoneyInput } from './Field'
+export { Field, MoneyInput, NativeSelect, SearchInput } from './Field'
 export { Row, Stack, VisuallyHidden } from './Layout'
 export { LogoMark } from './Logo'
 export { type MenuAction, Menu } from './Menu'
 export { Eyebrow, Meta, PageHeader, Prose, SectionHeader } from './Page'
-export { SegmentedControl, type SegmentOption } from './SegmentedControl'
+export { ChipGroup, SegmentedControl, type SegmentOption } from './SegmentedControl'
 export { Select, type SelectOption } from './Select'
 export { Time } from './Time'
 export { ToastProvider } from './Toast'

@@ -1,4 +1,5 @@
 import { PageHeader, SectionHeader, Stack } from '../../components'
+import { usePageTitle } from '../../lib/route'
 import { CONTACT, REFUND_DAYS, SELLER } from './legal'
 
 const UPDATED = '10 December 2026'
@@ -36,6 +37,7 @@ function RefundRules() {
 }
 
 export function RefundPolicy() {
+  usePageTitle('Refunds')
   return (
     <article className="legal">
       <PageHeader title="Refunds" />
@@ -52,6 +54,7 @@ export function RefundPolicy() {
 
 /** Terms of use at #/terms. Plain words; keep in step with what the product actually does. */
 export function Terms() {
+  usePageTitle('Terms')
   return (
     <article className="legal">
       <PageHeader title="Terms" />

@@ -2,9 +2,11 @@ import {
   type InputHTMLAttributes,
   type ReactElement,
   type ReactNode,
+  type SelectHTMLAttributes,
   cloneElement,
   useId,
 } from 'react'
+import { Chevron, Search } from './icons'
 
 type ControlProps = { id?: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }
 
@@ -60,6 +62,49 @@ export function MoneyInput(props: Omit<InputHTMLAttributes<HTMLInputElement>, 't
         $
       </span>
       <input type="number" inputMode="decimal" {...props} />
+    </span>
+  )
+}
+
+/**
+ * The browser's own <select>, with the house chevron: right for a list of
+ * plain text options, and phones show their own picker. For options with a
+ * swatch or a second line, use <Select>. With `required` and an empty first
+ * option, that option reads as a placeholder until something is chosen.
+ */
+export function NativeSelect(props: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <span className="ui-native-select">
+      <select {...props} />
+      <Chevron className="ui-native-select__chevron" />
+    </span>
+  )
+}
+
+/** Search box with a magnifier in front. `label` is read out, not shown: the placeholder says what it searches. */
+export function SearchInput({
+  label,
+  value,
+  onChange,
+  placeholder,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+}) {
+  return (
+    <span className="ui-search">
+      <Search className="ui-search__icon" />
+      <input
+        type="search"
+        aria-label={label}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        enterKeyHint="search"
+        autoComplete="off"
+      />
     </span>
   )
 }

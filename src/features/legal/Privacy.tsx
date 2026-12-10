@@ -1,10 +1,12 @@
 import { PageHeader, SectionHeader, Stack } from '../../components'
+import { usePageTitle } from '../../lib/route'
 import { CONTACT, SELLER } from './legal'
 
 const UPDATED = '10 December 2026'
 
 /** Privacy policy at #/privacy. Plain words; keep it in step with what the app actually stores. */
 export function Privacy() {
+  usePageTitle('Privacy')
   return (
     <article className="legal">
       <PageHeader title="Privacy" />

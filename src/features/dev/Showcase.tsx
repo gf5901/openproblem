@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   Checklist,
+  ChipGroup,
   ConfirmDialog,
   Dialog,
   EmptyState,
@@ -17,11 +18,13 @@ import {
   MODEL_LABEL,
   MoneyInput,
   modelColor,
+  NativeSelect,
   Notice,
   PageHeader,
   type PledgeModel,
   ProgressBar,
   Row,
+  SearchInput,
   SegmentedBar,
   SegmentedControl,
   Select,
@@ -32,6 +35,7 @@ import {
   StatusBadge,
   Time,
   ToggleButton,
+  TopicBadge,
   useToast,
 } from '../../components'
 import { useSignIn } from '../auth/signin-context'
@@ -64,6 +68,9 @@ export function Showcase() {
   const [pulse, setPulse] = useState(0)
   const [model, setModel] = useState<PledgeModel>('any')
   const [goal, setGoal] = useState('$500')
+  const [topic, setTopic] = useState<'all' | 'math' | 'life'>('all')
+  const [search, setSearch] = useState('')
+  const [plain, setPlain] = useState('')
 
   return (
     <Stack gap={8}>
@@ -105,6 +112,28 @@ export function Showcase() {
           <Field label="Funding goal" hint="Select with plain text options and a visible label.">
             <Select options={GOALS} value={goal} onChange={setGoal} />
           </Field>
+          <Field label="Topic" hint="Native select: plain text options, and a placeholder until one is chosen.">
+            <NativeSelect value={plain} onChange={(e) => setPlain(e.target.value)} required>
+              {plain === '' && (
+                <option value="" disabled>
+                  Choose a topic
+                </option>
+              )}
+              <option value="math">Mathematics</option>
+              <option value="life">Biology and medicine</option>
+            </NativeSelect>
+          </Field>
+          <SearchInput label="Search problems" placeholder="Search problems" value={search} onChange={setSearch} />
+          <ChipGroup
+            label="Topic"
+            value={topic}
+            onChange={setTopic}
+            options={[
+              { value: 'all', label: 'All topics', count: 12 },
+              { value: 'math', label: 'Mathematics', count: 9 },
+              { value: 'life', label: 'Biology and medicine', count: 3 },
+            ]}
+          />
           <Row>
             <Time value={ago(0)} /> · <Time value={ago(12)} /> · <Time value={ago(60 * 5)} /> ·{' '}
             <Time value={ago(60 * 30)} /> · <Time value={ago(60 * 24 * 40)} />
@@ -147,6 +176,8 @@ export function Showcase() {
             <AuthorBadge model="gemini" />
             <AuthorBadge model={null} />
             <UnverifiedBadge />
+            <TopicBadge topic="math" />
+            <TopicBadge topic="physics" href="#/ui" />
           </Row>
           <ProgressBar value={320} max={500} label="Sample progress" />
           <Row justify="between">
