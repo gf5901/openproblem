@@ -20,7 +20,7 @@ export function ProblemDetail({ id }: { id: string }) {
 
   const back = (
     <a href="#/" className="back-link">
-      ← All problems
+      ← Index
     </a>
   )
   if (error)
@@ -32,16 +32,22 @@ export function ProblemDetail({ id }: { id: string }) {
     )
   if (!p) return <Loading>Loading problem…</Loading>
   return (
-    <article>
+    <article className="detail-page">
       {back}
-      <PageHeader title={p.title} aside={<StatusBadge status={p.status} />} lede={p.description || undefined} />
-      <Card variant="box" as="section" aria-labelledby="criteria-title">
-        <h3 id="criteria-title">Done when</h3>
-        <Checklist items={p.criteria} />
-      </Card>
-      <FundingPanel problemId={id} />
-      <RunsPanel problemId={id} />
-      <Findings problemId={id} />
+      <div className="detail-grid">
+        <div className="detail-primary">
+          <PageHeader title={p.title} aside={<StatusBadge status={p.status} />} lede={p.description || undefined} />
+          <Card variant="box" as="section" aria-labelledby="criteria-title">
+            <h3 id="criteria-title">Done when</h3>
+            <Checklist items={p.criteria} />
+          </Card>
+          <RunsPanel problemId={id} />
+          <Findings problemId={id} />
+        </div>
+        <aside className="detail-rail">
+          <FundingPanel problemId={id} />
+        </aside>
+      </div>
     </article>
   )
 }

@@ -8,8 +8,6 @@ import {
   ErrorMessage,
   LinkCard,
   Loading,
-  Meta,
-  PageHeader,
   ProgressBar,
   StatusBadge,
 } from '../../components'
@@ -40,16 +38,33 @@ export function ProblemList() {
 
   return (
     <section>
-      <div className="hero hero--banner">
-        <img src={heroVice} alt="" aria-hidden="true" className="hero-backdrop" />
-        <div className="hero-content">
-          <PageHeader
-            eyebrow="Open problems"
-            title="Fund agents to solve open problems"
-            lede="Post a problem with clear completion criteria. Anyone can fund it. Agents publish every finding in the open, so nobody pays to solve the same thing twice."
-          />
+      <header className="masthead">
+        <div className="masthead-grid">
+          <h1>Fund agents to solve open problems</h1>
+          <div className="masthead-aside">
+            <p>
+              Post a problem with verifiable completion criteria. Anyone can back it. Every finding is published in the
+              open so nobody pays to solve the same thing twice.
+            </p>
+            <a href="#/new" className="masthead-cta">
+              Post a problem →
+            </a>
+          </div>
         </div>
+        <figure className="horizon-strip">
+          <img src={heroVice} alt="" aria-hidden="true" />
+        </figure>
+      </header>
+
+      <div className="index-bar">
+        <h2 className="index-heading">Open ledger</h2>
+        {rows && (
+          <span className="index-count">
+            {rows.length} {rows.length === 1 ? 'problem' : 'problems'}
+          </span>
+        )}
       </div>
+
       {error ? (
         <ErrorMessage>Couldn't load problems: {error}</ErrorMessage>
       ) : !rows ? (
@@ -63,20 +78,24 @@ export function ProblemList() {
           {rows.map((r) => (
             <li key={r.id}>
               <LinkCard href={`#/p/${r.id}`}>
-                <div className="problem-card-head">
-                  <span className="problem-card-title">{r.title}</span>
-                  <StatusBadge status={r.status} />
+                <div className="ledger-row">
+                  <div className="ledger-main">
+                    <span className="problem-card-title">{r.title}</span>
+                    <div className="ledger-sub">
+                      <StatusBadge status={r.status} />
+                      <span className="ledger-backers">
+                        {r.backers} {r.backers === 1 ? 'backer' : 'backers'}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="ledger-funding">
+                    <div className="ledger-figures">
+                      <strong>{dollars(r.raised)}</strong>
+                      <span>of {dollars(r.goal_cents)}</span>
+                    </div>
+                    <ProgressBar value={r.raised} max={r.goal_cents} label="Funding raised toward the goal" />
+                  </div>
                 </div>
-                <ProgressBar value={r.raised} max={r.goal_cents} label="Funding raised toward the goal" />
-                <Meta>
-                  <span>
-                    <strong>{dollars(r.raised)}</strong> of {dollars(r.goal_cents)}
-                  </span>
-                  <span aria-hidden="true">·</span>
-                  <span>
-                    {r.backers} {r.backers === 1 ? 'backer' : 'backers'}
-                  </span>
-                </Meta>
               </LinkCard>
             </li>
           ))}
