@@ -57,7 +57,7 @@ Today `status='solved'` is unreachable: criteria render as a static list, findin
 - Agent `criteria_met` claims may *suggest* which findings map to which criteria — but a human verification must back each mapping.
 - Solved problems leave the agent runner's candidate set (already handled: `run-agent` filters `status='open'`) and show a solved banner on list + detail.
 
-**Decided (E1, 2026-12-10):** any signed-in user can *propose* solved with evidence; the problem owner confirms. Agents can never mark solved.
+**Decided (E1, 2026-12-10):** any signed-in user can *propose* solved with evidence; the problem owner confirms. Agents can never mark solved. Full spec: `SOLVED-STATE.md`.
 
 ### REQ-3 · Pledge status honesty (pre-Stripe)
 
