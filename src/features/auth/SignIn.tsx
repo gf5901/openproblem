@@ -51,9 +51,9 @@ export function SignInProvider({ children }: { children: ReactNode }) {
 }
 
 const RETURN_KEY = 'signin-return'
-// Google's OAuth app is in Testing (only listed test users can sign in) until it has a
-// privacy policy and is published; until then the button shows in local dev only.
-const GOOGLE_PUBLISHED = false
+// Google's OAuth app (Cloud project openproblem) is published; set false to hide the
+// button on the live site (it still shows in local dev).
+const GOOGLE_PUBLISHED = true
 const ALL_PROVIDERS = [
   { id: 'github', label: 'GitHub' },
   { id: 'google', label: 'Google' },
