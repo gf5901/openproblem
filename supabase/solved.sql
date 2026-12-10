@@ -1,7 +1,7 @@
 -- REQ-2: solved state. Spec: SOLVED-STATE.md.
 -- Criteria get their own rows, findings are linked to them as evidence, and a
 -- proposal ("this is solved") waits for the owner to confirm or reject it.
--- Apply once in the Supabase SQL editor, after schema.sql and ledger.sql.
+-- Applied 2026-12-10 in the Supabase SQL editor, after schema.sql and ledger.sql.
 
 -- 1. Criteria as rows. problems.criteria stays for now (the agent runner reads it).
 create table public.problem_criteria (
