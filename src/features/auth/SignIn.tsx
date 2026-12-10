@@ -27,6 +27,14 @@ export function SignInProvider({ children }: { children: ReactNode }) {
   // session restored on page load is not a fresh sign-in.
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      // Back from GitHub or Google: return to the page sign-in started on.
+      const back = event === 'SIGNED_IN' ? sessionStorage.getItem(RETURN_KEY) : null
+      if (back !== null) {
+        sessionStorage.removeItem(RETURN_KEY)
+        setTimeout(() => (location.hash = back))
+        toast({ title: 'Signed in', description: session?.user.email })
+        return
+      }
       if (event !== 'SIGNED_IN' || !openRef.current) return
       setOpen(false)
       toast({ title: 'Signed in', description: session?.user.email })
@@ -41,6 +49,12 @@ export function SignInProvider({ children }: { children: ReactNode }) {
     </SignInContext.Provider>
   )
 }
+
+const RETURN_KEY = 'signin-return'
+const PROVIDERS = [
+  { id: 'github', label: 'GitHub' },
+  { id: 'google', label: 'Google' },
+] as const
 
 // Supabase Auth error codes for a refused sign-in email, in words a person can act on.
 function sendError(code: string | undefined): string {
@@ -62,6 +76,21 @@ function SignInDialog({ open, reason, onClose }: { open: boolean; reason?: strin
     onClose()
     setSentTo(null)
     setError(null)
+  }
+
+  // Leaves for the provider; Supabase brings the browser back signed in.
+  async function withProvider(provider: (typeof PROVIDERS)[number]) {
+    setError(null)
+    sessionStorage.setItem(RETURN_KEY, location.hash)
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: provider.id,
+      options: { redirectTo: location.origin + location.pathname },
+    })
+    if (error) {
+      sessionStorage.removeItem(RETURN_KEY)
+      console.error('sign-in', provider.id, error.message)
+      setError(`Couldn't start ${provider.label} sign-in. Try again.`)
+    }
   }
 
   async function send(e: FormEvent) {
@@ -108,8 +137,16 @@ function SignInDialog({ open, reason, onClose }: { open: boolean; reason?: strin
       open={open}
       onClose={close}
       title="Sign in"
-      description={`${reason ? `${reason} ` : ''}We'll email you a link: no password needed.`}
+      description={`${reason ? `${reason} ` : ''}No password needed.`}
     >
+      <div className="signin-providers">
+        {PROVIDERS.map((p) => (
+          <Button key={p.id} onClick={() => withProvider(p)}>
+            Continue with {p.label}
+          </Button>
+        ))}
+      </div>
+      <p className="signin-or">or get a link by email</p>
       <form onSubmit={send} className="ui-stack">
         <Field label="Email">
           <input

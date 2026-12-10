@@ -160,6 +160,19 @@
   width: 210px;
 }
 
+.signin-providers {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.signin-or {
+  margin: var(--space-3) 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-meta);
+  color: var(--text-muted);
+  text-align: center;
+}
+
 .signin-note {
   font-size: var(--text-meta);
   font-weight: 600;
