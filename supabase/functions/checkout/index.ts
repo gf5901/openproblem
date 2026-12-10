@@ -10,7 +10,7 @@ const MIN_CENTS = 100 // $1; Stripe's own minimum is $0.50
 const MAX_CENTS = 1_000_000 // $10,000 per pledge
 const MODELS = ['any', 'claude', 'gpt', 'gemini']
 // Where Checkout may send the browser back to: the live site and local dev.
-const RETURN_BASES = [/^https:\/\/gf5901\.github\.io\/openproblem\/$/, /^http:\/\/(localhost|127\.0\.0\.1):\d+\/$/]
+const RETURN_BASES = [/^https:\/\/gf5901\.github\.io\/openproblem\/$/, /^http:\/\/(localhost|127\.0\.0\.1):\d+\/(openproblem\/)?$/]
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
