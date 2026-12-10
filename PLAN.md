@@ -77,7 +77,8 @@ Owns `supabase/functions/checkout/`, `supabase/functions/stripe-webhook/`, `supa
 - `stripe-webhook` checks the Stripe signature. `checkout.session.completed` sets `status = 'paid'` and `payment_ref` (the payment intent), after checking the amount. `checkout.session.expired` (30 minutes) deletes the unpaid pledge. A full `charge.refunded` sets `refunded`.
 - The problem page shows paid and awaiting-payment amounts separately (REQ-3); refunded pledges don't count.
 - Deploy: `npx supabase functions deploy checkout --remote=rurbxwljybceabhdobkv` and `npx supabase functions deploy stripe-webhook --no-verify-jwt --remote=rurbxwljybceabhdobkv`.
-- Owner: `STRIPE_SECRET_KEY` (done, test key). Add a Stripe webhook endpoint at `https://rurbxwljybceabhdobkv.supabase.co/functions/v1/stripe-webhook` for the four events above, and put its signing secret in `STRIPE_WEBHOOK_SECRET`. Then run `supabase/payments.sql` in the SQL editor, which stops free pledges from the browser.
+- Done 2026-12-10: both functions deployed; `STRIPE_API_KEY` (test key) and `STRIPE_WEBHOOK_SECRET` set; Stripe test webhook `openproblem-pledges` sends the four events above to `https://rurbxwljybceabhdobkv.supabase.co/functions/v1/stripe-webhook`.
+- After the test payment passes, run `supabase/payments.sql` in the SQL editor, which stops free pledges from the browser.
 - Test with card 4242 4242 4242 4242 before switching to a live key. Keep `ALLOW_UNPAID` unset.
 
 ### Track 8: Public spend and runs (done)

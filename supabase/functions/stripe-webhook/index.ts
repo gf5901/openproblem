@@ -2,12 +2,12 @@
 // Deploy with --no-verify-jwt: Stripe has no Supabase token; the Stripe signature is the check.
 // Events: checkout.session.completed, checkout.session.async_payment_succeeded,
 //         checkout.session.expired, charge.refunded.
-// Secrets: STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET (whsec_, from the webhook endpoint in Stripe).
+// Secrets: STRIPE_API_KEY, STRIPE_WEBHOOK_SECRET (whsec_, from the webhook endpoint in Stripe).
 import Stripe from 'npm:stripe@17'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
-const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') ?? '')
+const stripe = new Stripe(Deno.env.get('STRIPE_API_KEY') ?? '')
 const crypto = Stripe.createSubtleCryptoProvider()
 const ok = (msg: string) => new Response(msg, { status: 200 })
 

@@ -2,7 +2,7 @@
 // POST {problem_id, amount_cents, model, return_url} with the user's session token.
 // Inserts the pledge as 'recorded' (service role) and returns {url} to Stripe Checkout.
 // stripe-webhook marks it 'paid' when Stripe confirms the payment.
-// Secrets: STRIPE_SECRET_KEY (set by the owner; sk_test_ while testing).
+// Secrets: STRIPE_API_KEY (set by the owner; sk_test_ while testing).
 import Stripe from 'npm:stripe@17'
 import { createClient } from 'npm:@supabase/supabase-js@2'
 
@@ -21,12 +21,12 @@ const reply = (status: number, body: unknown) =>
 
 const url = Deno.env.get('SUPABASE_URL')!
 const db = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
-const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') ?? '')
+const stripe = new Stripe(Deno.env.get('STRIPE_API_KEY') ?? '')
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors })
   if (req.method !== 'POST') return reply(405, { error: 'POST only' })
-  if (!Deno.env.get('STRIPE_SECRET_KEY')) return reply(503, { error: 'Payments are not set up yet.' })
+  if (!Deno.env.get('STRIPE_API_KEY')) return reply(503, { error: 'Payments are not set up yet.' })
 
   // Who is paying: the signed-in user from the session token.
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer /, '')
