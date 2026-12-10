@@ -635,6 +635,30 @@
   flex-shrink: 0;
 }
 
+.funding-breakdown {
+  margin: 0 0 var(--space-5);
+  display: grid;
+  gap: var(--space-1);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-meta);
+}
+
+.funding-breakdown-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.funding-breakdown-row dt {
+  color: var(--text-secondary);
+}
+
+.funding-breakdown-row dd {
+  margin: 0;
+  color: var(--text-primary);
+}
+
 .pledge-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

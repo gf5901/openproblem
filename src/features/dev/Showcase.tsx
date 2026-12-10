@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   AuthorBadge,
+  Breakdown,
   Button,
   Card,
   Checklist,
@@ -72,14 +73,22 @@ export function Showcase() {
 
       <Card variant="panel" as="section">
         <Eyebrow>Funding</Eyebrow>
-        <Stat value="$400" pulse={pulse} label="raised of $500 · 6 backers" />
+        <Stat value="$400" pulse={pulse} label="pledged of $500 · 6 backers" />
         <SegmentedBar
-          label="Funding raised toward the goal"
+          label="Funding pledged toward the goal"
           max={50000}
           segments={POOLS.map(([m, v]) => ({ key: m, label: MODEL_LABEL[m], value: v, color: modelColor(m) }))}
         />
         <Legend
           items={POOLS.map(([m, v]) => ({ key: m, label: MODEL_LABEL[m], color: modelColor(m), value: `$${v / 100}` }))}
+        />
+        <Breakdown
+          label="Pledged by payment status"
+          rows={[
+            { key: 'paid', label: 'Paid', value: '$0' },
+            { key: 'recorded', label: 'Pledged, not charged yet', value: '$400' },
+            { key: 'refunded', label: 'Refunded', value: '$25' },
+          ]}
         />
         <Button size="compact" onClick={() => setPulse((n) => n + 1)}>
           Simulate live pledge

@@ -74,6 +74,22 @@ export function Legend({ items, label }: { items: LegendItem[]; label?: string }
   )
 }
 
+export type BreakdownRow = { key: string; label: ReactNode; value: ReactNode }
+
+/** Labelled amounts, one per line, for example a total split by status. */
+export function Breakdown({ rows, label }: { rows: BreakdownRow[]; label?: string }) {
+  return (
+    <dl className="funding-breakdown" aria-label={label}>
+      {rows.map((r) => (
+        <div key={r.key} className="funding-breakdown-row">
+          <dt>{r.label}</dt>
+          <dd>{r.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 /**
  * Headline figure with a label beside it. Bump `pulse` (a counter) when the
  * value changes live, for example on a Realtime pledge, to flash it briefly.

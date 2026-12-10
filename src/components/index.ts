@@ -13,6 +13,8 @@ export { ConfirmDialog, Dialog, type DialogProps } from './Dialog'
 export { cx } from './cx'
 export { shortUrl } from './format'
 export {
+  Breakdown,
+  type BreakdownRow,
   Checklist,
   Legend,
   type LegendItem,

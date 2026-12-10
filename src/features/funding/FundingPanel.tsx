@@ -3,6 +3,7 @@ import { useUser } from '../../lib/auth'
 import { supabase } from '../../lib/supabase'
 import { MODELS, dollars, type Pledge } from '../../lib/types'
 import {
+  Breakdown,
   Button,
   Card,
   ErrorMessage,
@@ -78,6 +79,15 @@ export function FundingPanel({ problemId }: { problemId: string }) {
           if (live) add(payload.new as Pledge, true)
         },
       )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'pledges', filter: `problem_id=eq.${problemId}` },
+        (payload) => {
+          // Status changes (recorded -> paid / refunded) are server-set.
+          const next = payload.new as Pledge
+          if (live) setPledges((prev) => prev.map((p) => (p.id === next.id ? next : p)))
+        },
+      )
       .subscribe()
     return () => {
       live = false
@@ -85,11 +95,17 @@ export function FundingPanel({ problemId }: { problemId: string }) {
     }
   }, [problemId])
 
-  const raised = pledges.reduce((s, p) => s + p.amount_cents, 0)
-  const backers = new Set(pledges.map((p) => p.user_id)).size
+  // Refunded pledges no longer count toward the goal; the rest do, paid or not.
+  const sum = (ps: Pledge[]) => ps.reduce((s, p) => s + p.amount_cents, 0)
+  const active = pledges.filter((p) => p.status !== 'refunded')
+  const raised = sum(active)
+  const paid = sum(pledges.filter((p) => p.status === 'paid'))
+  const unpaid = sum(pledges.filter((p) => p.status === 'recorded'))
+  const refunded = sum(pledges.filter((p) => p.status === 'refunded'))
+  const backers = new Set(active.map((p) => p.user_id)).size
   const byModel = CHOICES.map((m) => ({
     m,
-    cents: pledges.filter((p) => p.model === m).reduce((s, p) => s + p.amount_cents, 0),
+    cents: sum(active.filter((p) => p.model === m)),
   }))
 
   async function pledge(e: FormEvent) {
@@ -125,10 +141,10 @@ export function FundingPanel({ problemId }: { problemId: string }) {
       <Stat
         value={dollars(raised)}
         pulse={pulseKey}
-        label={`${goal !== null ? `raised of ${dollars(goal)}` : 'raised'} · ${backers} ${backers === 1 ? 'backer' : 'backers'}`}
+        label={`${goal !== null ? `pledged of ${dollars(goal)}` : 'pledged'} · ${backers} ${backers === 1 ? 'backer' : 'backers'}`}
       />
       <SegmentedBar
-        label="Funding raised toward the goal"
+        label="Funding pledged toward the goal"
         max={goal ?? 0}
         segments={byModel.map(({ m, cents }) => ({
           key: m,
@@ -145,6 +161,14 @@ export function FundingPanel({ problemId }: { problemId: string }) {
           color: modelColor(m),
           value: dollars(cents),
         }))}
+      />
+      <Breakdown
+        label="Pledged by payment status"
+        rows={[
+          { key: 'paid', label: 'Paid', value: dollars(paid) },
+          { key: 'recorded', label: 'Pledged, not charged yet', value: dollars(unpaid) },
+          ...(refunded > 0 ? [{ key: 'refunded', label: 'Refunded', value: dollars(refunded) }] : []),
+        ]}
       />
       {user ? (
         <form onSubmit={pledge} className="pledge-form">
