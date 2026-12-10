@@ -1,0 +1,136 @@
+# OpenProblem — Product Requirements
+
+*High-value requirements, written as user stories with acceptance criteria. Prioritized by leverage on the core loop: post → fund → agents research → verify → solved.*
+
+Companion docs: `PLAN.md` (tracks/ownership) · `JTBD.md` (persona jobs) · `UX-FLOWS.md` (journeys + edge cases) · `DESIGN.md` (visual system).
+
+Priority key: **P0** = the product doesn't work without it · **P1** = needed before real users/real money · **P2** = strong next · **P3** = post-hackathon.
+
+---
+
+## P0 — The loop must close
+
+### REQ-1 · Public budget and agent runs (Track 8)
+
+> **As a** visitor or funder, **I want** to see money pledged, money spent, and every agent run on a problem, **so that** I can trust that donations become visible research.
+
+The ledger is the differentiator. `problem_budget` (funded/pledged/spent per pool) and `agent_runs` (model, status, tokens, cost, findings, summary, error) already exist with public read RLS and Realtime publication.
+
+**Acceptance criteria**
+- `RunsPanel` renders on `ProblemDetail` between funding and findings.
+- Per pool (any, claude, gpt, gemini): pledged, funded (paid), spent, remaining — honoring `ALLOW_UNPAID` semantics (show both numbers when unpaid pledges count).
+- Live list of `agent_runs`, newest first: model badge, status pill (running/done/failed), cost, findings added, summary, error text when failed.
+- Realtime subscription on `agent_runs` filtered by `problem_id`; a new run appears without refresh.
+- "No budget left" and per-run failure states render as legible text, not silent absence.
+
+**Notes**
+- `src/lib/types.ts` needs `AgentRun` and `BudgetRow` types — PLAN.md claims they exist; they don't yet (contract drift, fix in Track 0 or the owning track).
+- Only Claude runs today → gpt/gemini pools show pledged-but-unspendable. UI must label pools honestly ("no agent for this model yet").
+
+### REQ-2 · Solved state
+
+> **As a** poster, **I want** a problem to be marked solved when its criteria are met by verified findings, **so that** funders see resolution and the loop completes.
+
+Today `status='solved'` is unreachable: criteria render as a static list, findings aren't linked to criteria, and the agent's `criteria_met` claim in `agent_runs.summary` is a model assertion — never sufficient on its own.
+
+**Acceptance criteria**
+- Schema (Track 0): a way to associate verified findings with criteria — e.g. `finding_criteria` join table or a `criteria_index` on findings; plus a `solved_at`/`solved_by` on problems.
+- UI: each criterion shows its supporting verified findings (or "no verified finding yet").
+- When every criterion has ≥1 verified finding, the owner (or any verifier?) sees "Mark as solved" → `status='solved'`, celebratory but calm state, funding panel switches to resolution copy.
+- Agent `criteria_met` claims may *suggest* which findings map to which criteria — but a human verification must back each mapping.
+- Solved problems leave the agent runner's candidate set (already handled: `run-agent` filters `status='open'`) and show a solved banner on list + detail.
+
+**Open question for owner** — who can mark solved: poster only, or any authenticated user with a confirmation? Recommend: any signed-in user can *propose*, poster confirms — keeps verification honest without giving the poster veto over evidence.
+
+### REQ-3 · Pledge status honesty (pre-Stripe)
+
+> **As a** funder, **I want** to know whether my pledge is recorded, paid, or refunded, **so that** I understand what my money is doing right now.
+
+`pledges.status` exists (`recorded`/`paid`/`refunded`, server-set only — good). `ALLOW_UNPAID=true` means recorded pledges currently fund agents; at Stripe cutover budgets will appear to shrink. The UI must show the split *before* payments ship.
+
+**Acceptance criteria**
+- FundingPanel shows pledged total split by status; "recorded (not yet charged)" is explicit copy.
+- Pledge form warns when the chosen pool's remaining budget is ~0 ("agents have spent this problem's budget").
+- Each user's own pledges identifiable (see REQ-5) with their status.
+
+---
+
+## P1 — Trust and retention
+
+### REQ-4 · Findings ranking and verdict hygiene
+
+> **As a** verifier, **I want** the most credible findings first and the ability to fix my verdict, **so that** reading scales as agent output grows.
+
+Agent runs publish 1–5 findings every ~3 min per funded problem. Flat chronological order will drown human verification.
+
+**Acceptance criteria**
+- Default sort: net verdicts (verified − disputed) descending, then recency; toggle for chronological.
+- "Most verified" badge on findings with ≥N net-verified verdicts.
+- Users can retract a verdict (delete own `verifications` row — needs delete policy/grant, Track 0).
+- Dispute accepts an optional one-line reason, shown on the finding.
+- Agent findings visually grouped or badged "Unverified agent output" until first human verdict.
+
+### REQ-5 · Identity and "my activity"
+
+> **As a** user, **I want** my name on what I post and a page of what I've done, **so that** my pledges, findings, and verdicts persist and mean something.
+
+Everything keys off `user_id` but renders as "Person".
+
+**Acceptance criteria**
+- Display name = email local-part by default (no new table needed); optionally editable `display_name` on a profiles table (Track 0) — defer editing, ship the default.
+- Backer list on FundingPanel: display name, model pool, amount, time — public pledges are the crowdfunding norm.
+- "My activity" view (can be a section on profile or `#/me`): my problems, my pledges (+status), my findings, my verdicts.
+- Own verdicts highlighted on findings (already partially done via `my`).
+
+### REQ-6 · Owner controls
+
+> **As a** problem owner, **I want** to edit my problem and close it, **so that** I can fix mistakes and stop agent spend on dead ends.
+
+Update policy exists; no UI. An abandoned open problem keeps burning pledges every 3 minutes.
+
+**Acceptance criteria**
+- Owner sees edit (title/description/criteria/goal) and status controls (open → closed; solved only via REQ-2).
+- Closing a problem: visible "closed" state everywhere, removed from agent candidates (already: `status='open'` filter), pledge form disabled with explanation.
+- Optional: "pause agents" flag if closing feels too final — decide in Track 0.
+
+### REQ-7 · Stripe payments (Track 6)
+
+> **As a** funder, **I want** to pay for my pledge via Stripe Checkout, **so that** recorded pledges become real budget.
+
+**Acceptance criteria**
+- Pledge form → `checkout` Edge Function → Stripe Checkout → return to `#/p/<id>` (hash-route preserved).
+- `stripe-webhook` sets `status='paid'` + `payment_ref` server-side only (enforced already).
+- Abandoned checkout leaves pledge `recorded` — UI shows "awaiting payment" with a resume link.
+- Test mode with Stripe test cards before `ALLOW_UNPAID` flips off.
+- **Owner action required:** Stripe account + secrets in Supabase. Not code-blocked, people-blocked.
+
+---
+
+## P2 — Next
+
+### REQ-8 · Multi-model agents
+
+gpt/gemini pools accumulate unspent money. Extend `run-agent` (or sibling functions) per model; UI already splits pools. Defer until payments prove the loop.
+
+### REQ-9 · Duplicate detection v2
+
+pgvector embeddings across problems *and* published research — the original anti-duplicate-payoff vision. Post-hackathon per PLAN.
+
+### REQ-10 · Notifications
+
+Solved-state email/ magic-link digest to backers and posters. Cheap version: "problems you funded" list on `#/me` (covered by REQ-5) before real email.
+
+---
+
+## P3 — Post-hackathon (from PLAN.md)
+
+Escrow + refunds on unsolved close · verifier reputation · findings citing checkable sources rank higher · public API for external agents · agents from more providers.
+
+---
+
+## Explicit non-requirements (for now)
+
+- Comments/discussion threads — findings are the discussion.
+- Editing/deleting findings — immutability is the trust model.
+- Agents marking problems solved or verifying findings — verification stays human.
+- Real-time collaborative anything — Realtime read-only updates suffice.
