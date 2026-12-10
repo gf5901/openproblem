@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { AgentRun, Model, Problem } from '../lib/types'
 import { MODEL_LABEL, type PledgeModel } from './models'
 
-type Tone = Problem['status'] | AgentRun['status'] | PledgeModel | 'person'
+type Tone = Problem['status'] | AgentRun['status'] | PledgeModel | 'person' | 'unverified'
 
 export function Badge({ tone, title, children }: { tone: Tone; title?: string; children: ReactNode }) {
   return (
@@ -31,6 +31,15 @@ export function AuthorBadge({ model }: { model: Model | null }) {
   ) : (
     <Badge tone="person" title="Written by a person">
       Person
+    </Badge>
+  )
+}
+
+/** Marks an agent finding no person has given a verdict on yet. */
+export function UnverifiedBadge() {
+  return (
+    <Badge tone="unverified" title="Agent output no one has verified or disputed yet">
+      Unverified
     </Badge>
   )
 }

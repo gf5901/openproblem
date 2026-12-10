@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import {
   AuthorBadge,
+  UnverifiedBadge,
   Breakdown,
   Button,
   Card,
@@ -105,6 +106,7 @@ export function Showcase() {
             <AuthorBadge model="gpt" />
             <AuthorBadge model="gemini" />
             <AuthorBadge model={null} />
+            <UnverifiedBadge />
           </Row>
           <ProgressBar value={320} max={500} label="Sample progress" />
           <Row justify="between">

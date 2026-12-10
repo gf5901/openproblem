@@ -89,6 +89,8 @@ Agent runs publish 1–5 findings every ~3 min per funded problem. Flat chronolo
 - Users can retract a verdict (delete own `verifications` row — needs delete policy/grant, Track 0).
 - Agent findings visually grouped or badged "Unverified agent output" until first human verdict.
 
+**Done (2026-12-10):** findings sort by net verdicts (verified − disputed), newest first within ties, with a "Newest" toggle; agent findings carry an "Unverified" stamp until anyone verifies or disputes them. Still open: retracting a verdict (needs a delete policy on `verifications`).
+
 **Simplified (2026-12-10):** cut two sub-features — ~~"most verified" badge~~ (redundant once verified-first sort exists) and ~~dispute reason~~ (defer to P2; the verdict alone carries the signal for now).
 
 ### REQ-5 · Identity and "my activity"

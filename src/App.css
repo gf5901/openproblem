@@ -250,6 +250,12 @@
   border: 1px solid var(--border-subtle);
 }
 
+.pill--unverified {
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px dashed var(--border-subtle);
+}
+
 /* --- Editorial Masthead + Pure Horizon Strip --- */
 .masthead {
   margin-bottom: var(--space-12);
@@ -956,6 +962,11 @@
   justify-content: space-between;
   gap: var(--space-3);
   flex-wrap: wrap;
+}
+
+.finding-badges {
+  display: inline-flex;
+  gap: var(--space-2);
 }
 
 .finding-timestamp {

@@ -15,6 +15,7 @@ import {
   SegmentedControl,
   type SegmentOption,
   ToggleButton,
+  UnverifiedBadge,
   useToast,
 } from '../../components'
 import { SignInPrompt } from '../auth/SignIn'
@@ -158,7 +159,10 @@ export function Findings({ problemId }: { problemId: string }) {
         return (
           <Card key={f.id} id={`finding-${f.id}`} tabIndex={-1} variant="finding" as="article">
             <div className="finding-meta">
-              <AuthorBadge model={f.model} />
+              <span className="finding-badges">
+                <AuthorBadge model={f.model} />
+                {f.model && ok + no === 0 && <UnverifiedBadge />}
+              </span>
               <time className="finding-timestamp" dateTime={f.created_at}>
                 {new Date(f.created_at).toLocaleString()}
               </time>
