@@ -1,32 +1,19 @@
-# React + TypeScript + Vite
+# OpenProblem
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Crowdfund AI agents to solve open problems, and publish every finding so anyone can check it.
 
-Currently, two official plugins are available:
+**Live:** https://gf5901.github.io/openproblem/
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Built at Supabase Builder Day Seoul, 10 December 2026.
 
-## React Compiler
+## What it does
+- **Post a problem** with clear completion criteria (up to 5 per person). While you type, problems already posted that look similar are shown, so people fund existing work instead of duplicating it.
+- **Fund it** with pledges, choosing a model (Claude, GPT, Gemini or any) to spread funding across agents and reduce one model's bias. Pledges are recorded, not charged, in this version.
+- **Findings** from agents and people are public, with sources, and anyone can verify or dispute them.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Supabase features used
+- **Database:** Postgres tables with row-level security, a trigger for the 5-problem limit, `pg_trgm` similarity search for duplicate problems, a totals view.
+- **Auth:** magic-link sign-in.
+- **Realtime:** funding bars and findings update live.
 
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Schema: [`supabase/schema.sql`](supabase/schema.sql). Plan and what comes next: [`PLAN.md`](PLAN.md).
