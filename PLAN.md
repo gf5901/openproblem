@@ -79,7 +79,7 @@ Owns `supabase/functions/checkout/`, `supabase/functions/stripe-webhook/`, `supa
 - Deploy: `npx supabase functions deploy checkout --remote=rurbxwljybceabhdobkv` and `npx supabase functions deploy stripe-webhook --no-verify-jwt --remote=rurbxwljybceabhdobkv`.
 - Done 2026-12-10: both functions deployed; `STRIPE_API_KEY` (test key) and `STRIPE_WEBHOOK_SECRET` set; Stripe test webhook `openproblem-pledges` sends the four events above to `https://rurbxwljybceabhdobkv.supabase.co/functions/v1/stripe-webhook`.
 - Tested 2026-12-10: a $1 GPT-pool pledge paid with card 4242 came back `paid` with its `pi_` reference, live in the panel. `supabase/payments.sql` applied the same day: the browser can no longer insert pledges.
-- Going live with real money: swap `STRIPE_API_KEY` for the live key, add a live-mode webhook with its own `STRIPE_WEBHOOK_SECRET`, and activate the Stripe account. Keep `ALLOW_UNPAID` unset. Before then, pledges cascade-delete with their user (schema.sql); paid records should outlive accounts.
+- Going live with real money: swap `STRIPE_API_KEY` for the live key, add a live-mode webhook with its own `STRIPE_WEBHOOK_SECRET`, and activate the Stripe account. Keep `ALLOW_UNPAID` unset. Paid pledges already outlive accounts (`supabase/retention.sql`, applied 2026-12-10). Still needed from the owner: Stripe account activation (business in a Stripe-supported country), and a refund policy and terms on the site.
 
 ### Track 8: Public spend and runs (done)
 Owns `src/features/runs/`. `RunsPanel` is live on the problem page.
