@@ -221,6 +221,24 @@
   background: var(--model-any-soft);
 }
 
+.pill--running {
+  color: var(--status-open);
+  background: var(--status-open-soft);
+  border-color: rgba(56, 217, 217, 0.22);
+}
+
+.pill--done {
+  color: var(--status-verified);
+  background: var(--status-verified-soft);
+  border-color: rgba(52, 211, 153, 0.24);
+}
+
+.pill--failed {
+  color: var(--status-disputed);
+  background: var(--status-disputed-soft);
+  border-color: rgba(251, 113, 133, 0.28);
+}
+
 .pill--person {
   color: var(--text-secondary);
   background: var(--bg-surface-hover);
@@ -621,6 +639,91 @@
   margin-top: var(--space-3);
   font-size: 0.75rem;
   color: var(--text-muted);
+}
+
+/* --- Agent spend (Track 8) --- */
+.budget-table-wrap {
+  margin-top: var(--space-4);
+  overflow-x: auto;
+}
+
+.budget-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--text-meta);
+}
+
+.budget-table th,
+.budget-table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.budget-table thead th {
+  color: var(--text-muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: var(--text-micro);
+}
+
+.budget-table th:first-child {
+  text-align: left;
+  padding-left: 0;
+}
+
+.budget-table tbody th {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.budget-note {
+  display: block;
+  font-weight: 400;
+  color: var(--text-muted);
+  font-size: var(--text-micro);
+}
+
+.budget-status {
+  margin-top: var(--space-3);
+  font-size: var(--text-ui);
+  color: var(--text-secondary);
+}
+
+.runs-title {
+  margin-top: var(--space-6);
+  margin-bottom: var(--space-3);
+  font-size: var(--text-ui);
+}
+
+.runs-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.run-item {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border-subtle);
+  animation: vice-enter 240ms var(--ease-out);
+}
+
+.run-badges {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+.run-error {
+  color: var(--status-disputed);
+  font-size: var(--text-ui);
 }
 
 /* --- Findings Section --- */

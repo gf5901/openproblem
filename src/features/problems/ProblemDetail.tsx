@@ -3,6 +3,7 @@ import { supabase } from '../../lib/supabase'
 import type { Problem } from '../../lib/types'
 import { Findings } from '../findings/Findings'
 import { FundingPanel } from '../funding/FundingPanel'
+import { RunsPanel } from '../runs/RunsPanel'
 import { Card, Checklist, ErrorMessage, Loading, PageHeader, StatusBadge } from '../../components'
 
 export function ProblemDetail({ id }: { id: string }) {
@@ -39,6 +40,7 @@ export function ProblemDetail({ id }: { id: string }) {
         <Checklist items={p.criteria} />
       </Card>
       <FundingPanel problemId={id} />
+      <RunsPanel problemId={id} />
       <Findings problemId={id} />
     </article>
   )

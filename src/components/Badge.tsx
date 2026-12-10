@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import type { Model, Problem } from '../lib/types'
+import type { AgentRun, Model, Problem } from '../lib/types'
 import { MODEL_LABEL, type PledgeModel } from './models'
 
-type Tone = Problem['status'] | PledgeModel | 'person'
+type Tone = Problem['status'] | AgentRun['status'] | PledgeModel | 'person'
 
 export function Badge({ tone, title, children }: { tone: Tone; title?: string; children: ReactNode }) {
   return (
@@ -31,6 +31,16 @@ export function AuthorBadge({ model }: { model: Model | null }) {
   ) : (
     <Badge tone="person" title="Written by a person">
       Person
+    </Badge>
+  )
+}
+
+const RUN_LABEL: Record<AgentRun['status'], string> = { running: 'Running', done: 'Done', failed: 'Failed' }
+
+export function RunStatusBadge({ status }: { status: AgentRun['status'] }) {
+  return (
+    <Badge tone={status} title={`Run status: ${RUN_LABEL[status]}`}>
+      {RUN_LABEL[status]}
     </Badge>
   )
 }

@@ -1,0 +1,275 @@
+import { useEffect, useState } from "react";
+import { supabase } from "../../lib/supabase";
+import type { AgentRun, BudgetRow, Pool } from "../../lib/types";
+import {
+  AuthorBadge,
+  Card,
+  EmptyState,
+  ErrorMessage,
+  Eyebrow,
+  MODEL_LABEL,
+  Prose,
+  RunStatusBadge,
+  Stat,
+} from "../../components";
+
+// Track 8 owns this folder.
+const POOLS: Pool[] = ["any", "claude", "gpt", "gemini"];
+/** Pools an agent can spend today. "Any" money is spent by whichever agent runs. */
+const HAS_AGENT: Record<Pool, boolean> = {
+  any: true,
+  claude: true,
+  gpt: false,
+  gemini: false,
+};
+/** The runner skips a problem with less than this left (supabase/functions/run-agent). */
+const MIN_RUN_CENTS = 75;
+const RUN_LIMIT = 50;
+
+/** Two decimals, since runs cost cents. Numeric columns can arrive as strings. */
+const usd = (cents: number | string) => {
+  const c = Number(cents);
+  if (c > 0 && c < 1) return "<$0.01";
+  return `$${(c / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+};
+const when = (iso: string) =>
+  new Date(iso).toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+
+export function RunsPanel({ problemId }: { problemId: string }) {
+  const [budget, setBudget] = useState<BudgetRow[] | null>(null);
+  const [runs, setRuns] = useState<AgentRun[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    setBudget(null);
+    setRuns(null);
+    setError(null);
+
+    const loadBudget = () =>
+      supabase
+        .from("problem_budget")
+        .select("*")
+        .eq("problem_id", problemId)
+        .then(({ data, error }) => {
+          if (!live) return;
+          if (error) setError(error.message);
+          else setBudget(data as BudgetRow[]);
+        });
+
+    // A run arrives as "running", then is updated with its cost and result.
+    const upsert = (run: AgentRun) =>
+      setRuns((prev) => {
+        const rest = (prev ?? []).filter((r) => r.id !== run.id);
+        return [run, ...rest]
+          .sort((a, b) => b.started_at.localeCompare(a.started_at))
+          .slice(0, RUN_LIMIT);
+      });
+
+    loadBudget();
+    supabase
+      .from("agent_runs")
+      .select("*")
+      .eq("problem_id", problemId)
+      .order("started_at", { ascending: false })
+      .limit(RUN_LIMIT)
+      .then(({ data, error }) => {
+        if (!live) return;
+        if (error) setError(error.message);
+        else
+          setRuns((prev) =>
+            [...(prev ?? []), ...(data as AgentRun[])].reduce<AgentRun[]>(
+              (acc, r) => {
+                if (!acc.some((x) => x.id === r.id)) acc.push(r);
+                return acc;
+              },
+              [],
+            ),
+          );
+      });
+
+    const filter = `problem_id=eq.${problemId}`;
+    const channel = supabase
+      .channel(`runs:${problemId}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "agent_runs", filter },
+        (payload) => {
+          if (live) upsert(payload.new as AgentRun);
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "agent_runs", filter },
+        (payload) => {
+          if (!live) return;
+          upsert(payload.new as AgentRun);
+          loadBudget(); // a finished run changes what is spent
+        },
+      )
+      // Pledges change what is pledged and funded.
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "pledges", filter },
+        () => {
+          if (live) loadBudget();
+        },
+      )
+      .subscribe();
+    return () => {
+      live = false;
+      supabase.removeChannel(channel);
+    };
+  }, [problemId]);
+
+  const rows = POOLS.map(
+    (pool) =>
+      budget?.find((b) => b.pool === pool) ?? {
+        problem_id: problemId,
+        pool,
+        funded_cents: 0,
+        pledged_cents: 0,
+        spent_cents: 0,
+      },
+  ).map((b) => {
+    const funded = Number(b.funded_cents);
+    const pledged = Number(b.pledged_cents);
+    const spent = Number(b.spent_cents);
+    return {
+      pool: b.pool,
+      funded,
+      pledged,
+      spent,
+      left: Math.max(0, funded - spent),
+    };
+  });
+  const shown = rows.filter((r) => r.pledged > 0 || r.spent > 0);
+  const total = rows.reduce(
+    (t, r) => ({
+      funded: t.funded + r.funded,
+      pledged: t.pledged + r.pledged,
+      spent: t.spent + r.spent,
+    }),
+    { funded: 0, pledged: 0, spent: 0 },
+  );
+  const spendable = rows
+    .filter((r) => HAS_AGENT[r.pool])
+    .reduce((s, r) => s + r.left, 0);
+  const runCount = runs?.length ?? 0;
+
+  let status: string | null = null;
+  if (budget && total.pledged > 0) {
+    if (total.funded === 0)
+      status =
+        "No pledge is paid yet, so no agent has run. Agents spend paid money only.";
+    else if (spendable < MIN_RUN_CENTS)
+      status =
+        total.spent > 0
+          ? "Agents have spent this problem's paid budget. They start again when more is paid."
+          : "The paid money here is for models that have no agent yet, so nothing can run.";
+  }
+
+  return (
+    <Card variant="panel" as="section" aria-labelledby="runs-heading">
+      <Eyebrow id="runs-heading">Agent spend</Eyebrow>
+      <Stat
+        value={usd(total.spent)}
+        label={`spent of ${usd(total.funded)} paid · ${runCount === RUN_LIMIT ? `${RUN_LIMIT}+` : runCount} ${runCount === 1 ? "run" : "runs"}`}
+      />
+
+      {error && <ErrorMessage>Couldn't load agent spend: {error}</ErrorMessage>}
+
+      {budget &&
+        (shown.length === 0 ? (
+          <p className="muted">
+            No money pledged yet. Agents start once a pledge is paid.
+          </p>
+        ) : (
+          <div className="budget-table-wrap">
+            <table className="budget-table">
+              <caption className="ui-sr-only">Money per model pool</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Pool</th>
+                  <th scope="col">Pledged</th>
+                  <th scope="col">Paid</th>
+                  <th scope="col">Spent</th>
+                  <th scope="col">Left</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shown.map((r) => (
+                  <tr key={r.pool}>
+                    <th scope="row">
+                      {MODEL_LABEL[r.pool]}
+                      {!HAS_AGENT[r.pool] && (
+                        <span className="budget-note">
+                          No agent for this model yet
+                        </span>
+                      )}
+                    </th>
+                    <td>{usd(r.pledged)}</td>
+                    <td>{usd(r.funded)}</td>
+                    <td>{usd(r.spent)}</td>
+                    <td>{usd(r.left)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+
+      {status && (
+        <p className="budget-status" role="status">
+          {status}
+        </p>
+      )}
+
+      <h3 className="runs-title">Runs</h3>
+      {runs === null && !error && <p className="muted">Loading runs…</p>}
+      {runs?.length === 0 && (
+        <EmptyState>No agent has run on this problem yet.</EmptyState>
+      )}
+      {runs && runs.length > 0 && (
+        <ol className="runs-list" aria-label="Agent runs, newest first">
+          {runs.map((r) => (
+            <li key={r.id} className="run-item">
+              <div className="finding-meta">
+                <span className="run-badges">
+                  <AuthorBadge model={r.model} />
+                  <RunStatusBadge status={r.status} />
+                </span>
+                <time className="finding-timestamp" dateTime={r.started_at}>
+                  {when(r.started_at)}
+                </time>
+              </div>
+              <div className="problem-meta">
+                {usd(r.cost_cents)} from {MODEL_LABEL[r.pool]} ·{" "}
+                {r.findings_added}{" "}
+                {r.findings_added === 1 ? "finding" : "findings"} ·{" "}
+                {(r.input_tokens + r.output_tokens).toLocaleString()} tokens
+              </div>
+              {r.summary && <Prose>{r.summary}</Prose>}
+              {r.status === "failed" && (
+                <p className="run-error">
+                  {r.error
+                    ? `Failed: ${r.error}`
+                    : "Failed without an error message."}
+                </p>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+      <p className="panel-footnote">
+        Agents spend paid money only. A Claude run uses the Claude pool first,
+        then Any.
+      </p>
+    </Card>
+  );
+}

@@ -4,7 +4,7 @@
 // Import from 'src/components', not the individual files.
 import './ui.css'
 
-export { AuthorBadge, Badge, StatusBadge } from './Badge'
+export { AuthorBadge, Badge, RunStatusBadge, StatusBadge } from './Badge'
 export { MODEL_LABEL, modelColor, type PledgeModel } from './models'
 export { Button, ButtonLink, ToggleButton } from './Button'
 export { Card, CardList, LinkCard } from './Card'
