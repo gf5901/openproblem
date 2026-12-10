@@ -136,10 +136,15 @@ export function FundingPanel({
     cents: sum(active.filter((p) => p.model === m)),
   }))
 
-  // Agents have used up the paid money in the chosen pool.
+  // Agents can't spend the paid money in the chosen pool: spent down to the
+  // runner's minimum, or never enough paid to start a run.
   const pool = budget.find((b) => b.pool === model)
-  const poolSpent =
-    HAS_AGENT[model] && pool !== undefined && Number(pool.spent_cents) > 0 && leftCents(pool) < MIN_RUN_CENTS
+  const poolDrained =
+    HAS_AGENT[model] &&
+    pool !== undefined &&
+    Number(pool.funded_cents) > 0 &&
+    leftCents(pool) < MIN_RUN_CENTS
+  const poolSpent = poolDrained && Number(pool.spent_cents) > 0
 
   async function pledge(e: FormEvent) {
     e.preventDefault()
@@ -238,10 +243,12 @@ export function FundingPanel({
           Claude.
         </p>
       )}
-      {user && status === 'open' && poolSpent && (
+      {user && status === 'open' && poolDrained && (
         <p className="muted" role="status">
-          Agents have already spent the paid money for {model === 'any' ? 'any model' : MODEL_LABEL[model]} on this
-          problem. A new pledge funds more runs only once it is paid.
+          {poolSpent
+            ? `Agents have already spent the paid money for ${model === 'any' ? 'any model' : MODEL_LABEL[model]} on this problem.`
+            : `The paid money for ${model === 'any' ? 'any model' : MODEL_LABEL[model]} is under the ${dollars(MIN_RUN_CENTS)} a run needs, so agents can't start on it.`}{' '}
+          A new pledge funds more runs only once it is paid.
         </p>
       )}
       <p className="panel-footnote">Pledges are recorded, not charged.</p>
