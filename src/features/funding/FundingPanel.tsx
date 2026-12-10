@@ -54,8 +54,10 @@ export function FundingPanel({
   const [pulseKey, setPulseKey] = useState(0)
   const hydrated = useRef(false)
   // Read inside the realtime handler, which is set up once per problem.
-  const userId = useRef<string | null>(null)
-  userId.current = user?.id ?? null
+  const latest = useRef({ userId: null as string | null, toast })
+  useEffect(() => {
+    latest.current = { userId: user?.id ?? null, toast }
+  })
 
   const add = (p: Pledge, isLive = false) =>
     setPledges((prev) => {
@@ -121,8 +123,11 @@ export function FundingPanel({
           setPledges((prev) => prev.map((p) => (p.id === next.id ? next : p)))
           if (next.status === 'paid') {
             setPulseKey((k) => k + 1)
-            if (next.user_id === userId.current)
-              toast({ title: `Payment received: ${dollars(next.amount_cents)}`, description: 'Your pledge now funds agents.' })
+            if (next.user_id === latest.current.userId)
+              latest.current.toast({
+                title: `Payment received: ${dollars(next.amount_cents)}`,
+                description: 'Your pledge now funds agents.',
+              })
           }
         },
       )
@@ -255,7 +260,9 @@ export function FundingPanel({
           A new pledge funds more runs only once it is paid.
         </p>
       )}
-      <p className="panel-footnote">Pledges are paid through Stripe. Only paid money funds agents; unpaid checkouts are dropped after 30 minutes.</p>
+      <p className="panel-footnote">
+        Pledges are paid through Stripe. Only paid money funds agents; unpaid checkouts are dropped after 30 minutes.
+      </p>
     </Card>
   )
 }
