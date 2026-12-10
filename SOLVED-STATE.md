@@ -91,7 +91,9 @@ verified_count(finding) > disputed_count(finding)  AND  verified_count ≥ 1
 Viewer on problem page
   └─ sees per-criterion status: "✓ met by N verified findings" / "no verified finding yet"
   └─ all criteria met → "Propose solved" button (signed-in only)
-       └─ proposal form: note + per-criterion evidence picker (verified findings only)
+       └─ proposal form: optional note; evidence PRE-SELECTED — the top verified
+          finding per criterion is chosen by default, proposer can swap or add
+          (simplified 2026-12-10: evidence curation is an edit, not a task)
             └─ insert solution_proposals + finding_criteria rows (one transaction)
 Owner sees proposal banner on problem page
   ├─ "Confirm solved" → status='solved', solved_at/by set, proposal→confirmed

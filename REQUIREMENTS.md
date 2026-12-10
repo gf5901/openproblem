@@ -44,6 +44,8 @@ Then `BudgetRow` gains the two fields and RunsPanel can show "X tokens" per pool
 
 **Follow-up spec — RunsPanel owner:** surface **cost per finding** (`sum(cost_cents where status='done') / sum(findings_added)`) — "$0.42 per published finding" is the pitch in one stat. Derivable client-side from data already loaded; no schema change needed.
 
+**Simplification (2026-12-10):** the four-column budget table reads like a spreadsheet. Default view should lead with **"left to spend"** per pool; pledged/paid/spent collapse behind an expand or footnote. The paid-vs-pledged split must remain visible *somewhere* on the page permanently — that's REQ-3's cutover protection, not column count.
+
 ### REQ-2 · Solved state
 
 > **As a** poster, **I want** a problem to be marked solved when its criteria are met by verified findings, **so that** funders see resolution and the loop completes.
@@ -66,7 +68,7 @@ Today `status='solved'` is unreachable: criteria render as a static list, findin
 `pledges.status` exists (`recorded`/`paid`/`refunded`, server-set only — good). `ALLOW_UNPAID=true` means recorded pledges currently fund agents; at Stripe cutover budgets will appear to shrink. The UI must show the split *before* payments ship.
 
 **Acceptance criteria**
-- FundingPanel shows pledged total split by status; "recorded (not yet charged)" is explicit copy.
+- FundingPanel shows pledged total split by status; user-facing copy collapses the three DB states to what matters: "pledged — not charged yet" / "paid" / "refunded".
 - Pledge form warns when the chosen pool's remaining budget is ~0 ("agents have spent this problem's budget").
 - Each user's own pledges identifiable (see REQ-5) with their status.
 
@@ -82,10 +84,10 @@ Agent runs publish 1–5 findings every ~3 min per funded problem. Flat chronolo
 
 **Acceptance criteria**
 - Default sort: net verdicts (verified − disputed) descending, then recency; toggle for chronological.
-- "Most verified" badge on findings with ≥N net-verified verdicts.
 - Users can retract a verdict (delete own `verifications` row — needs delete policy/grant, Track 0).
-- Dispute accepts an optional one-line reason, shown on the finding.
 - Agent findings visually grouped or badged "Unverified agent output" until first human verdict.
+
+**Simplified (2026-12-10):** cut two sub-features — ~~"most verified" badge~~ (redundant once verified-first sort exists) and ~~dispute reason~~ (defer to P2; the verdict alone carries the signal for now).
 
 ### REQ-5 · Identity and "my activity"
 
@@ -97,8 +99,8 @@ Everything keys off `user_id` but renders as "Person".
 
 **Acceptance criteria**
 - Backer list on FundingPanel: display name, model pool, amount, time — public pledges are the crowdfunding norm.
-- "My activity" view (can be a section on profile or `#/me`): my problems, my pledges (+status), my findings, my verdicts.
-- Own verdicts highlighted on findings (already partially done via `my`).
+- Inline recognition first: own pledges/findings/verdicts badged "you" where they appear (own-verdict highlight partially exists via `my`).
+- ~~"My activity" page (`#/me`)~~ — deferred to P2; inline badges cover the actual need (recognition, not a dashboard).
 
 ### REQ-6 · Owner controls
 
@@ -109,7 +111,7 @@ Update policy exists; no UI. An abandoned open problem keeps burning pledges eve
 **Acceptance criteria**
 - Owner sees edit (title/description/criteria/goal) and status controls (open → closed; solved only via REQ-2).
 - Closing a problem: visible "closed" state everywhere, removed from agent candidates (already: `status='open'` filter), pledge form disabled with explanation.
-- Optional: "pause agents" flag if closing feels too final — decide in Track 0.
+- ~~Optional "pause agents" flag~~ — cut (2026-12-10): a fourth state for a rare need; owners can close and reopen. Revisit only if asked for.
 
 ### REQ-7 · Stripe payments (Track 6)
 
@@ -118,9 +120,15 @@ Update policy exists; no UI. An abandoned open problem keeps burning pledges eve
 **Acceptance criteria**
 - Pledge form → `checkout` Edge Function → Stripe Checkout → return to `#/p/<id>` (hash-route preserved).
 - `stripe-webhook` sets `status='paid'` + `payment_ref` server-side only (enforced already).
-- Abandoned checkout leaves pledge `recorded` — UI shows "awaiting payment" with a resume link.
+- Abandoned checkout leaves pledge `recorded` — UI shows "awaiting payment" badge only; re-pledging creates a fresh Checkout session (~~resume link~~ cut 2026-12-10 — extra state for a rare path).
 - Test mode with Stripe test cards before `ALLOW_UNPAID` flips off.
 - **Owner action required:** Stripe account + secrets in Supabase. Not code-blocked, people-blocked.
+
+### REQ-11 · User-facing copy pass (P1)
+
+> **As a** new user, **I want** labels I understand without reading the docs, **so that** I can act on the first screen.
+
+Internal terms leak into the UI: "pool," "pledged vs funded vs spent," "verdict," "criterion." One pass over user-facing strings: pool → "model budget," criterion → keep "done when" (already good), verdict buttons → "Confirm"/"Dispute" if clearer. Docs/schema keep precise terms; only display copy changes.
 
 ---
 
